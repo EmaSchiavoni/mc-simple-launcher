@@ -61,8 +61,20 @@ A lightweight, offline-only Minecraft launcher built with **Tauri v2** (Rust bac
 # Install frontend dependencies
 pnpm install
 
-# Run in development mode (hot-reload)
+# Run in development mode (hot-reload, full app)
 pnpm tauri dev
+
+# Run Rust tests only (no UI)
+cd src-tauri && cargo test
+
+# Run Rust tests with output (no UI)
+cd src-tauri && cargo test -- --nocapture
+
+# Build the Rust backend and run the app (run pnpm tauri dev prev.)
+cd src-tauri && cargo run
+
+# Build the Rust backend without running the app
+cd src-tauri && cargo build
 ```
 
 The Vite dev server runs on `http://localhost:1420` and Tauri loads it in a native window (1100x750).
