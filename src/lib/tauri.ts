@@ -40,7 +40,7 @@ export async function loadLocalVersionJson(
   return invoke("load_local_version_json", { gameDir, versionId });
 }
 
-export async function launchGame(config: LaunchConfig): Promise<number> {
+export async function launchGame(config: LaunchConfig): Promise<LaunchResult> {
   return invoke("launch_game", { config });
 }
 
@@ -129,4 +129,10 @@ export interface LauncherSettings {
 export interface RecommendedMemory {
   min_memory: number;
   max_memory: number;
+}
+
+export interface LaunchResult {
+  pid: number;
+  stdout: string;
+  stderr: string;
 }

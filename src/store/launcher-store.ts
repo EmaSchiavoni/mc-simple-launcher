@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { VersionEntry, VersionJson } from "@/lib/tauri";
+import type { VersionEntry, VersionJson, LaunchResult } from "@/lib/tauri";
 import * as tauri from "@/lib/tauri";
 import i18n from "@/lib/i18n";
 
@@ -30,6 +30,7 @@ interface LauncherStore {
   // DEBUG: debug log entries — remove after launch issues are fixed
   debugLogEntries: string[];
   lastCommand: string | null;
+  lastLaunchResult: LaunchResult | null;
 
   setJavaPath: (path: string) => void;
   setGameDir: (path: string) => void;
@@ -79,6 +80,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   // DEBUG: remove after launch issues are fixed
   debugLogEntries: [],
   lastCommand: null,
+  lastLaunchResult: null,
 
   setJavaPath: (path) => {
     set({ javaPath: path });
@@ -112,7 +114,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     const time = new Date().toLocaleTimeString();
     set((s) => ({ debugLogEntries: [...s.debugLogEntries, `[${time}] ${msg}`] }));
   },
-  clearDebugLog: () => set({ debugLogEntries: [], lastCommand: null }),
+  clearDebugLog: () => set({ debugLogEntries: [], lastCommand: null, lastLaunchResult: null }),
 
   detectJava: async () => {
     try {
@@ -223,7 +225,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     const selectedVersion = state.selectedVersion!;
 
     get().pushDebugLog("Launching game...");
-    set({ isLaunching: true, lastCommand: null });
+    set({ isLaunching: true, lastCommand: null, lastLaunchResult: null });
     try {
       get().pushDebugLog(`Loading local version JSON for ${selectedVersion}...`);
       const versionJson = await tauri.loadLocalVersionJson(gameDir, selectedVersion);
@@ -253,9 +255,11 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       }
 
       get().pushDebugLog("Invoking launch_game...");
-      await tauri.launchGame(config);
-      get().pushDebugLog("Game launched successfully");
-      set({ isLaunching: false });
+      const result = await tauri.launchGame(config);
+      get().pushDebugLog(`Game launched with PID ${result.pid}`);
+      if (result.stdout) get().pushDebugLog(`stdout: ${result.stdout}`);
+      if (result.stderr) get().pushDebugLog(`stderr: ${result.stderr}`);
+      set({ isLaunching: false, lastLaunchResult: result });
     } catch (err) {
       const errMsg = String(err);
       set({ isLaunching: false, error: errMsg });

@@ -54,7 +54,12 @@
     "launch": {
       "title": "Iniciar",
       "placeholder": "Controles de inicio del juego próximamente.",
-      "play": "Iniciar Juego"
+      "play": "Iniciar Juego",
+      "debugOutput": "Salida de Depuración",
+      "command": "Comando de Inicio",
+      "stdout": "Salida Estándar",
+      "stderr": "Error Estándar",
+      "noOutput": "Sin salida capturada"
     }
   },
   "common": {

@@ -54,7 +54,12 @@
     "launch": {
       "title": "Launch",
       "placeholder": "Launch game controls coming soon.",
-      "play": "Launch Game"
+      "play": "Launch Game",
+      "debugOutput": "Debug Output",
+      "command": "Launch Command",
+      "stdout": "Standard Output",
+      "stderr": "Standard Error",
+      "noOutput": "No output captured"
     }
   },
   "common": {
