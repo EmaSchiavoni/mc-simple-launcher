@@ -2,7 +2,7 @@ use tauri::AppHandle;
 use tauri_plugin_shell::ShellExt;
 
 use crate::error::LauncherError;
-use crate::{game_dir, java, manifest, version_json};
+use crate::{game_dir, install, java, manifest, version_json};
 
 #[tauri::command]
 pub async fn detect_java() -> Result<String, LauncherError> {
@@ -55,4 +55,14 @@ pub async fn get_version_details(url: String) -> Result<version_json::VersionJso
         version = version_json::resolve_inheritance(version, parent);
     }
     Ok(version)
+}
+
+#[tauri::command]
+pub async fn install_version(version_url: String, game_dir: String, app_handle: AppHandle) -> Result<(), LauncherError> {
+    install::install_version(version_url, game_dir, app_handle).await
+}
+
+#[tauri::command]
+pub async fn get_installed_versions(game_dir: String) -> Result<Vec<String>, LauncherError> {
+    install::get_installed_versions(&game_dir)
 }

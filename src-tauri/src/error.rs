@@ -40,3 +40,9 @@ impl From<std::io::Error> for LauncherError {
         LauncherError::Io(e.to_string())
     }
 }
+
+impl From<zip::result::ZipError> for LauncherError {
+    fn from(e: zip::result::ZipError) -> Self {
+        LauncherError::InstallFailed(e.to_string())
+    }
+}
