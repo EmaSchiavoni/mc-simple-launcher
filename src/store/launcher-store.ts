@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import type { VersionEntry, VersionJson } from "@/lib/tauri";
+import * as tauri from "@/lib/tauri";
+import i18n from "@/lib/i18n";
 
 export interface InstalledVersion {
   id: string;
@@ -28,6 +30,7 @@ interface LauncherStore {
   setMinMemory: (mb: number) => void;
   setMaxMemory: (mb: number) => void;
   setTheme: (theme: "light" | "dark" | "system") => void;
+  setLanguage: (lang: string) => void;
 
   detectJava: () => Promise<void>;
   detectGameDir: () => Promise<void>;
@@ -40,7 +43,7 @@ interface LauncherStore {
   saveSettings: () => Promise<void>;
 }
 
-export const useLauncherStore = create<LauncherStore>((set, _get) => ({
+export const useLauncherStore = create<LauncherStore>((set, get) => ({
   javaPath: "",
   gameDir: "",
   minMemory: 1024,
@@ -63,14 +66,124 @@ export const useLauncherStore = create<LauncherStore>((set, _get) => ({
   setMinMemory: (mb) => set({ minMemory: mb }),
   setMaxMemory: (mb) => set({ maxMemory: mb }),
   setTheme: (theme) => set({ theme }),
+  setLanguage: (lang) => set({ language: lang }),
 
-  detectJava: async () => {},
-  detectGameDir: async () => {},
-  refreshInstalledVersions: async () => {},
-  fetchAvailableVersions: async () => {},
-  fetchVersionDetails: async (_url) => ({} as VersionJson),
-  installVersion: async (_url) => {},
-  launch: async () => {},
-  loadSettings: async () => {},
-  saveSettings: async () => {},
+  detectJava: async () => {
+    try {
+      const path = await tauri.detectJava();
+      set({ javaPath: path });
+    } catch {
+    }
+  },
+
+  detectGameDir: async () => {
+    try {
+      const path = await tauri.detectGameDir();
+      set({ gameDir: path });
+    } catch {
+    }
+  },
+
+  refreshInstalledVersions: async () => {
+    try {
+      const { gameDir } = get();
+      if (!gameDir) return;
+      const ids = await tauri.getInstalledVersions(gameDir);
+      set({ installedVersions: ids.map((id) => ({ id })) });
+    } catch {
+    }
+  },
+
+  fetchAvailableVersions: async () => {
+    try {
+      const versions = await tauri.fetchVersions();
+      set({ availableVersions: versions });
+    } catch {
+    }
+  },
+
+  fetchVersionDetails: async (url) => {
+    const { versionDetails } = get();
+    if (versionDetails[url]) {
+      return versionDetails[url];
+    }
+    const details = await tauri.getVersionDetails(url);
+    set((state) => ({
+      versionDetails: { ...state.versionDetails, [url]: details },
+    }));
+    return details;
+  },
+
+  installVersion: async (url) => {
+    const { gameDir } = get();
+    if (!gameDir) return;
+    set({ isInstalling: true, installProgress: "" });
+    try {
+      await tauri.installVersion(url, gameDir);
+      set({ isInstalling: false, installProgress: "" });
+      await get().refreshInstalledVersions();
+    } catch {
+      set({ isInstalling: false, installProgress: "" });
+    }
+  },
+
+  launch: async () => {
+    const state = get();
+    if (!state.javaPath || !state.gameDir || !state.selectedVersion) return;
+    set({ isLaunching: true });
+    try {
+      const versionEntry = state.availableVersions.find(
+        (v) => v.id === state.selectedVersion,
+      );
+      if (!versionEntry) {
+        set({ isLaunching: false });
+        return;
+      }
+      const versionJson = await get().fetchVersionDetails(versionEntry.url);
+      const pid = await tauri.launchGame({
+        java_path: state.javaPath,
+        game_dir: state.gameDir,
+        version_id: state.selectedVersion,
+        version_json: versionJson,
+        username: state.username || "Player",
+        min_memory: state.minMemory,
+        max_memory: state.maxMemory,
+      });
+      set({ isLaunching: false });
+    } catch {
+      set({ isLaunching: false });
+    }
+  },
+
+  loadSettings: async () => {
+    try {
+      const settings = await tauri.loadSettings();
+      const updates: Record<string, unknown> = {};
+      if (settings.java_path) updates.javaPath = settings.java_path;
+      if (settings.game_dir) updates.gameDir = settings.game_dir;
+      if (settings.min_memory) updates.minMemory = settings.min_memory;
+      if (settings.max_memory) updates.maxMemory = settings.max_memory;
+      if (settings.theme) updates.theme = settings.theme;
+      set(updates as Partial<LauncherStore>);
+
+      const lang = await tauri.detectSystemLanguage();
+      set({ language: lang });
+      i18n.changeLanguage(lang);
+    } catch {
+    }
+  },
+
+  saveSettings: async () => {
+    try {
+      const state = get();
+      await tauri.saveSettings({
+        java_path: state.javaPath || undefined,
+        game_dir: state.gameDir || undefined,
+        min_memory: state.minMemory,
+        max_memory: state.maxMemory,
+        theme: state.theme,
+      });
+    } catch {
+    }
+  },
 }));
