@@ -33,6 +33,13 @@ export async function getInstalledVersions(
   return invoke("get_installed_versions", { gameDir });
 }
 
+export async function loadLocalVersionJson(
+  gameDir: string,
+  versionId: string,
+): Promise<VersionJson> {
+  return invoke("load_local_version_json", { gameDir, versionId });
+}
+
 export async function launchGame(config: LaunchConfig): Promise<number> {
   return invoke("launch_game", { config });
 }
@@ -112,4 +119,5 @@ export interface LauncherSettings {
   theme?: string;
   username?: string;
   selected_version?: string;
+  selected_version_url?: string;
 }

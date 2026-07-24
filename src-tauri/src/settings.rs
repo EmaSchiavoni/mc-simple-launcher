@@ -14,6 +14,7 @@ pub struct LauncherSettings {
     pub theme: Option<String>,
     pub username: Option<String>,
     pub selected_version: Option<String>,
+    pub selected_version_url: Option<String>,
 }
 
 impl Default for LauncherSettings {
@@ -26,6 +27,7 @@ impl Default for LauncherSettings {
             theme: None,
             username: None,
             selected_version: None,
+            selected_version_url: None,
         }
     }
 }

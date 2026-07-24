@@ -7,6 +7,7 @@ use sha1::{Digest, Sha1};
 use tauri::{AppHandle, Emitter};
 
 use crate::error::LauncherError;
+use crate::version_json::VersionJson;
 use crate::version_json;
 
 fn hex_encode(data: &[u8]) -> String {
@@ -177,6 +178,14 @@ pub async fn install_version(
     let version_id = &version.id;
     let game_dir = PathBuf::from(&game_dir);
     let version_dir = game_dir.join("versions").join(version_id);
+
+    emit_progress(&app_handle, 2.0, "Saving version JSON...");
+    fs::create_dir_all(&version_dir)?;
+    let version_json_path = version_dir.join(format!("{}.json", version_id));
+    let version_json_str = serde_json::to_string_pretty(&version)
+        .map_err(|e| LauncherError::InstallFailed(format!("Failed to serialize version JSON: {}", e)))?;
+    fs::write(&version_json_path, &version_json_str)?;
+
     let natives_dir = version_dir.join(format!("{}-natives", version_id));
     let libraries_dir = game_dir.join("libraries");
     let assets_dir = game_dir.join("assets");

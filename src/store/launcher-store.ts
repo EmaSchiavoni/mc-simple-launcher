@@ -187,19 +187,6 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     if (!state.selectedVersion) missing.push("selectedVersion");
     if (!state.username) missing.push("username");
 
-    // If selectedVersionUrl is null, try to look it up from availableVersions
-    let versionUrl = state.selectedVersionUrl;
-    if (!versionUrl && state.selectedVersion) {
-      const found = state.availableVersions.find((v) => v.id === state.selectedVersion);
-      if (found) {
-        versionUrl = found.url;
-        set({ selectedVersionUrl: versionUrl });
-        get().pushDebugLog(`Version URL looked up from available versions: ${versionUrl}`);
-      } else {
-        missing.push("selectedVersionUrl (not found in available versions)");
-      }
-    }
-
     if (missing.length > 0) {
       const msg = `Cannot launch: missing ${missing.join(", ")}`;
       get().pushDebugLog(msg);
@@ -209,14 +196,36 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     const javaPath = state.javaPath!;
     const gameDir = state.gameDir!;
     const selectedVersion = state.selectedVersion!;
-    const selectedVersionUrl = versionUrl!;
 
     get().pushDebugLog("Launching game...");
     set({ isLaunching: true, lastCommand: null });
     try {
-      get().pushDebugLog("Fetching version details...");
-      const versionJson = await get().fetchVersionDetails(selectedVersionUrl);
-      get().pushDebugLog("Version details fetched successfully");
+      // Try to get version JSON from local file first, then fall back to remote URL
+      let versionJson: tauri.VersionJson;
+      let versionUrl = state.selectedVersionUrl;
+
+      if (!versionUrl && state.selectedVersion) {
+        const found = state.availableVersions.find((v) => v.id === state.selectedVersion);
+        if (found) {
+          versionUrl = found.url;
+          set({ selectedVersionUrl: versionUrl });
+        }
+      }
+
+      if (versionUrl) {
+        get().pushDebugLog(`Fetching version details from URL: ${versionUrl}`);
+        versionJson = await get().fetchVersionDetails(versionUrl);
+      } else {
+        get().pushDebugLog(`No URL available, loading local version JSON for ${selectedVersion}`);
+        versionJson = await tauri.loadLocalVersionJson(gameDir, selectedVersion);
+        // Cache it in the store
+        const cacheKey = `local:${selectedVersion}`;
+        set((s) => ({
+          versionDetails: { ...s.versionDetails, [cacheKey]: versionJson },
+        }));
+      }
+
+      get().pushDebugLog("Version details loaded successfully");
 
       const config = {
         java_path: javaPath,
@@ -260,6 +269,9 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       if (settings.username !== undefined) updates.username = settings.username;
       if (settings.selected_version) {
         updates.selectedVersion = settings.selected_version;
+      }
+      if (settings.selected_version_url) {
+        updates.selectedVersionUrl = settings.selected_version_url;
       }
       set({ ...(updates as Partial<LauncherStore>), _loaded: true });
 

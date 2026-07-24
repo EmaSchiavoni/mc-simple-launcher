@@ -82,6 +82,11 @@ pub async fn install_version(version_url: String, game_dir: String, app_handle: 
 }
 
 #[tauri::command]
+pub async fn load_local_version_json(game_dir: String, version_id: String) -> Result<version_json::VersionJson, LauncherError> {
+    version_json::load_local_version_json(&game_dir, &version_id)
+}
+
+#[tauri::command]
 pub async fn get_installed_versions(game_dir: String) -> Result<Vec<String>, LauncherError> {
     install::get_installed_versions(&game_dir)
 }

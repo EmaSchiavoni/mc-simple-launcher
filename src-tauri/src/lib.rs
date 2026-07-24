@@ -23,6 +23,7 @@ pub fn run() {
             commands::fetch_versions,
             commands::get_version_details,
             commands::install_version,
+            commands::load_local_version_json,
             commands::get_installed_versions,
             commands::save_settings,
             commands::load_settings,

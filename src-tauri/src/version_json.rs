@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
@@ -200,6 +202,18 @@ pub async fn fetch_version_json(url: &str) -> Result<VersionJson, LauncherError>
         .json()
         .await
         .map_err(|e| LauncherError::Network(e.to_string()))?;
+    Ok(version)
+}
+
+pub fn load_local_version_json(game_dir: &str, version_id: &str) -> Result<VersionJson, LauncherError> {
+    let path = Path::new(game_dir)
+        .join("versions")
+        .join(version_id)
+        .join(format!("{}.json", version_id));
+    let content = fs::read_to_string(&path)
+        .map_err(|e| LauncherError::VersionJsonNotFound(path.to_string_lossy().to_string(), e.to_string()))?;
+    let version: VersionJson = serde_json::from_str(&content)
+        .map_err(|e| LauncherError::VersionJsonNotFound(path.to_string_lossy().to_string(), e.to_string()))?;
     Ok(version)
 }
 
