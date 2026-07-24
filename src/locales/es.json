@@ -14,11 +14,13 @@
   "card": {
     "java": {
       "title": "Java",
-      "placeholder": "Configuración de la ruta de Java próximamente."
+      "placeholder": "Configuración de la ruta de Java próximamente.",
+      "tooltip": "Ruta al ejecutable de Java (java.exe en Windows, java en macOS/Linux)."
     },
     "gameDir": {
       "title": "Directorio del Juego",
-      "placeholder": "Configuración del directorio del juego próximamente."
+      "placeholder": "Configuración del directorio del juego próximamente.",
+      "tooltip": "Directorio donde Minecraft guarda sus archivos (.minecraft)."
     },
     "version": {
       "title": "Versión",

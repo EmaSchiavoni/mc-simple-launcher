@@ -14,11 +14,13 @@
   "card": {
     "java": {
       "title": "Java",
-      "placeholder": "Java path settings coming soon."
+      "placeholder": "Java path settings coming soon.",
+      "tooltip": "Path to the Java executable (java.exe on Windows, java on macOS/Linux)."
     },
     "gameDir": {
       "title": "Game Directory",
-      "placeholder": "Game directory settings coming soon."
+      "placeholder": "Game directory settings coming soon.",
+      "tooltip": "Directory where Minecraft stores its files (.minecraft)."
     },
     "version": {
       "title": "Version",
