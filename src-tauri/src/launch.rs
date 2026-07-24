@@ -11,7 +11,7 @@ pub struct LaunchConfig {
     pub max_memory: u64,
 }
 
-fn resolve_tokens(arg: &str, config: &LaunchConfig) -> String {
+fn resolve_tokens(arg: &str, config: &LaunchConfig, classpath: &str) -> String {
     let auth_uuid = version_json::offline_uuid(&config.username);
     let assets_root = format!("{}/assets", config.game_dir);
     let assets_index_name = config.version_json.asset_index.as_ref().map_or("".to_string(), |a| a.id.clone());
@@ -30,6 +30,7 @@ fn resolve_tokens(arg: &str, config: &LaunchConfig) -> String {
         ("${assets_index_name}", assets_index_name.as_str()),
         ("${game_assets}", game_assets.as_str()),
         ("${natives_directory}", natives_directory.as_str()),
+        ("${classpath}", classpath),
         ("${launcher_name}", "mc-simple-launcher"),
         ("${launcher_version}", "1.0.0"),
         ("${library_directory}", library_directory.as_str()),
@@ -52,12 +53,12 @@ pub fn build_launch_command(config: &LaunchConfig) -> Result<Vec<String>, Launch
         &config.game_dir,
         &config.version_id,
     )?;
-    cmd.push("-cp".to_string());
-    cmd.push(classpath);
+    cmd.push("-classpath".to_string());
+    cmd.push(classpath.clone());
 
     let mut jvm_args = build_jvm_args(&config.version_json, config.min_memory, config.max_memory);
     for arg in &mut jvm_args {
-        *arg = resolve_tokens(arg, config);
+        *arg = resolve_tokens(arg, config, &classpath);
     }
     cmd.append(&mut jvm_args);
 
@@ -67,7 +68,7 @@ pub fn build_launch_command(config: &LaunchConfig) -> Result<Vec<String>, Launch
 
     let mut game_args = build_game_args(&config.version_json);
     for arg in &mut game_args {
-        *arg = resolve_tokens(arg, config);
+        *arg = resolve_tokens(arg, config, &classpath);
     }
     game_args = filter_unused_args(game_args);
     cmd.append(&mut game_args);
