@@ -150,7 +150,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     set({ isLaunching: true });
     try {
       const versionJson = await get().fetchVersionDetails(state.selectedVersionUrl);
-      const pid = await tauri.launchGame({
+      await tauri.launchGame({
         java_path: state.javaPath,
         game_dir: state.gameDir,
         version_id: state.selectedVersion,

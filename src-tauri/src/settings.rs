@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tauri::{AppHandle, api::path::BaseDirectory};
+use tauri::{AppHandle, Manager};
 
 use crate::error::LauncherError;
 
@@ -30,7 +30,7 @@ pub fn get_settings_path(app_handle: &AppHandle) -> Result<PathBuf, LauncherErro
     let settings_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| LauncherError::Settings(e.to_string()))?;
+        .map_err(|e: tauri::Error| LauncherError::Settings(e.to_string()))?;
 
     fs::create_dir_all(&settings_dir).map_err(|e| LauncherError::Settings(e.to_string()))?;
 

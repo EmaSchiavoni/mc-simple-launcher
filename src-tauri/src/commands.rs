@@ -1,8 +1,7 @@
 use tauri::AppHandle;
-use tauri_plugin_shell::ShellExt;
 
 use crate::error::LauncherError;
-use crate::{game_dir, install, java, launch, manifest, process, settings, version_json, version_json::offline_uuid};
+use crate::{game_dir, install, java, launch, manifest, process, settings, version_json};
 
 #[tauri::command]
 pub async fn detect_java() -> Result<String, LauncherError> {
@@ -21,9 +20,8 @@ pub async fn open_game_dir(path: String) -> Result<(), LauncherError> {
 }
 
 #[tauri::command]
-pub async fn open_url(url: String, app_handle: AppHandle) -> Result<(), LauncherError> {
-    tauri_plugin_shell::ShellExt::shell(&app_handle)
-        .open(&url, None)
+pub async fn open_url(url: String) -> Result<(), LauncherError> {
+    open::that_detached(&url)
         .map_err(|e| LauncherError::LaunchFailed(e.to_string()))?;
     Ok(())
 }

@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use crate::{error::LauncherError, version_json};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone)]
@@ -43,7 +41,7 @@ fn build_classpath(
     let mut paths = Vec::new();
 
     if let Some(downloads) = &version.downloads {
-        if let Some(client) = &downloads.client {
+        if let Some(_client) = &downloads.client {
             paths.push(format!(
                 "{}/{}/versions/{}/{}.jar",
                 game_dir, "versions", version_id, version_id
@@ -54,7 +52,9 @@ fn build_classpath(
     for library in &version.libraries {
         if version_json::is_library_allowed(library) {
             if let Some(download) = &library.downloads {
-                paths.push(download.path.clone());
+                if let Some(artifact) = &download.artifact {
+                    paths.push(artifact.path.clone());
+                }
             }
         }
     }
@@ -83,12 +83,12 @@ fn build_jvm_args(
 
 fn build_game_args(
     version: &version_json::VersionJson,
-    username: &str,
-    game_dir: &str,
+    _username: &str,
+    _game_dir: &str,
 ) -> Vec<String> {
     let mut args = Vec::new();
 
-    let game_args = version_json::get_game_arguments(version, username, game_dir);
+    let game_args = version_json::get_game_arguments(version);
     args.extend(game_args);
 
     args
