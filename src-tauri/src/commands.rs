@@ -2,7 +2,7 @@ use tauri::AppHandle;
 use tauri_plugin_shell::ShellExt;
 
 use crate::error::LauncherError;
-use crate::{game_dir, java};
+use crate::{game_dir, java, manifest, version_json};
 
 #[tauri::command]
 pub async fn detect_java() -> Result<String, LauncherError> {
@@ -39,4 +39,20 @@ pub async fn detect_system_language() -> Result<String, LauncherError> {
     } else {
         Ok("en".to_string())
     }
+}
+
+#[tauri::command]
+pub async fn fetch_versions() -> Result<Vec<manifest::VersionEntry>, LauncherError> {
+    let manifest = manifest::fetch_manifest().await?;
+    Ok(manifest.versions)
+}
+
+#[tauri::command]
+pub async fn get_version_details(url: String) -> Result<version_json::VersionJson, LauncherError> {
+    let mut version = version_json::fetch_version_json(&url).await?;
+    if let Some(parent_url) = &version.inherits_from {
+        let parent = version_json::fetch_version_json(parent_url).await?;
+        version = version_json::resolve_inheritance(version, parent);
+    }
+    Ok(version)
 }
