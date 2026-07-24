@@ -1,6 +1,18 @@
+pub mod commands;
+pub mod error;
+pub mod game_dir;
+pub mod java;
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .invoke_handler(tauri::generate_handler![
+            commands::detect_java,
+            commands::detect_game_dir,
+            commands::open_game_dir,
+            commands::open_url,
+            commands::detect_system_language,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
