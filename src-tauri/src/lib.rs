@@ -17,6 +17,8 @@ pub fn run() {
             commands::detect_game_dir,
             commands::open_game_dir,
             commands::open_url,
+            commands::pick_file,
+            commands::pick_directory,
             commands::detect_system_language,
             commands::fetch_versions,
             commands::get_version_details,

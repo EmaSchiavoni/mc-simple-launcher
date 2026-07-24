@@ -185,6 +185,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     if (!state.javaPath) missing.push("javaPath");
     if (!state.gameDir) missing.push("gameDir");
     if (!state.selectedVersion) missing.push("selectedVersion");
+    if (!state.username) missing.push("username");
 
     // If selectedVersionUrl is null, try to look it up from availableVersions
     let versionUrl = state.selectedVersionUrl;
@@ -256,10 +257,14 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       if (settings.min_memory) updates.minMemory = settings.min_memory;
       if (settings.max_memory) updates.maxMemory = settings.max_memory;
       if (settings.theme) updates.theme = settings.theme;
+      if (settings.username !== undefined) updates.username = settings.username;
+      if (settings.selected_version) {
+        updates.selectedVersion = settings.selected_version;
+      }
       set({ ...(updates as Partial<LauncherStore>), _loaded: true });
 
       const lang = await tauri.detectSystemLanguage();
-      set({ language: lang, _loaded: true });
+      set({ language: lang });
       i18n.changeLanguage(lang);
       get().refreshInstalledVersions();
     } catch {
@@ -276,6 +281,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         min_memory: state.minMemory,
         max_memory: state.maxMemory,
         theme: state.theme,
+        username: state.username || undefined,
+        selected_version: state.selectedVersion || undefined,
       });
     } catch {
       set({ error: "Failed to save settings" });

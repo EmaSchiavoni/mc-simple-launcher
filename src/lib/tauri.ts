@@ -58,6 +58,14 @@ export async function detectSystemLanguage(): Promise<string> {
   return invoke("detect_system_language");
 }
 
+export async function pickFile(): Promise<string | null> {
+  return invoke("pick_file");
+}
+
+export async function pickDirectory(): Promise<string | null> {
+  return invoke("pick_directory");
+}
+
 export interface VersionEntry {
   id: string;
   version_type: string;
@@ -98,4 +106,6 @@ export interface LauncherSettings {
   min_memory?: number;
   max_memory?: number;
   theme?: string;
+  username?: string;
+  selected_version?: string;
 }

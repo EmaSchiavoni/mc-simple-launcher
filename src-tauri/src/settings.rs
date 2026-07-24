@@ -12,6 +12,8 @@ pub struct LauncherSettings {
     pub min_memory: Option<u64>,
     pub max_memory: Option<u64>,
     pub theme: Option<String>,
+    pub username: Option<String>,
+    pub selected_version: Option<String>,
 }
 
 impl Default for LauncherSettings {
@@ -22,6 +24,8 @@ impl Default for LauncherSettings {
             min_memory: None,
             max_memory: None,
             theme: None,
+            username: None,
+            selected_version: None,
         }
     }
 }

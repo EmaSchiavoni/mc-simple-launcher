@@ -4,6 +4,23 @@ use crate::error::LauncherError;
 use crate::{game_dir, install, java, launch, manifest, process, settings, version_json};
 
 #[tauri::command]
+pub fn pick_file() -> Result<Option<String>, LauncherError> {
+    let file = rfd::FileDialog::new()
+        .set_title("Select Java Executable")
+        .add_filter("Java", &["exe", "bat", "cmd", ""])
+        .pick_file();
+    Ok(file.map(|f| f.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+pub fn pick_directory() -> Result<Option<String>, LauncherError> {
+    let dir = rfd::FileDialog::new()
+        .set_title("Select Game Directory")
+        .pick_folder();
+    Ok(dir.map(|d| d.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
 pub async fn detect_java() -> Result<String, LauncherError> {
     java::detect_java()
 }
