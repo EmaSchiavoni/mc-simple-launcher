@@ -43,7 +43,8 @@
     },
     "profile": {
       "title": "Perfil",
-      "placeholder": "Configuración de perfil próximamente."
+      "placeholder": "Configuración de perfil próximamente.",
+      "usernamePlaceholder": "Ingresa tu nombre de usuario"
     },
     "memory": {
       "title": "Memoria",
@@ -51,7 +52,8 @@
     },
     "launch": {
       "title": "Iniciar",
-      "placeholder": "Controles de inicio del juego próximamente."
+      "placeholder": "Controles de inicio del juego próximamente.",
+      "play": "Iniciar Juego"
     }
   },
   "common": {

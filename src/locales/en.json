@@ -43,7 +43,8 @@
     },
     "profile": {
       "title": "Profile",
-      "placeholder": "Profile settings coming soon."
+      "placeholder": "Profile settings coming soon.",
+      "usernamePlaceholder": "Enter your username"
     },
     "memory": {
       "title": "Memory",
@@ -51,7 +52,8 @@
     },
     "launch": {
       "title": "Launch",
-      "placeholder": "Launch game controls coming soon."
+      "placeholder": "Launch game controls coming soon.",
+      "play": "Launch Game"
     }
   },
   "common": {
