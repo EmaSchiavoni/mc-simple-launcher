@@ -2,6 +2,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --font-sans: "Geist Sans", "Geist Fallback", sans-serif;
+  --font-mono: "Geist Mono", monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-accent: var(--accent);
+  --radius: 0.5rem;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #09090b;
@@ -13,7 +29,6 @@
   --sidebar: #fafafa;
   --sidebar-foreground: #09090b;
   --accent: #f4f4f5;
-  --radius: 0.5rem;
 }
 
 .dark {
@@ -36,5 +51,4 @@
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: "Geist", "Geist Fallback", sans-serif;
 }

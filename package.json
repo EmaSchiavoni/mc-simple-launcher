@@ -10,29 +10,40 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "@fontsource/geist-mono": "^5.3.0",
+    "@fontsource/geist-sans": "^5.3.0",
+    "@radix-ui/react-dialog": "^1.1.21",
+    "@radix-ui/react-label": "^2.1.13",
+    "@radix-ui/react-scroll-area": "^1.2.16",
+    "@radix-ui/react-select": "^2.3.5",
+    "@radix-ui/react-separator": "^1.1.13",
+    "@radix-ui/react-slider": "^1.4.5",
+    "@radix-ui/react-slot": "^1.3.1",
+    "@radix-ui/react-switch": "^1.3.5",
+    "@radix-ui/react-tooltip": "^1.2.14",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-shell": "^2",
-    "react-router-dom": "^6",
-    "zustand": "^4",
-    "lucide-react": "^0.400",
     "class-variance-authority": "^0.7",
     "clsx": "^2",
-    "tailwind-merge": "^2",
     "i18next": "^23",
-    "react-i18next": "^14"
+    "lucide-react": "^0.400",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^14",
+    "react-router-dom": "^6",
+    "tailwind-merge": "^2",
+    "zustand": "^4"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "@tauri-apps/cli": "^2",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
-    "@tauri-apps/cli": "^2",
-    "typescript": "^5.4",
-    "vite": "^5.4",
     "@vitejs/plugin-react": "^4",
-    "tailwindcss": "^4",
-    "@tailwindcss/vite": "^4",
+    "autoprefixer": "^10",
     "postcss": "^8",
-    "autoprefixer": "^10"
+    "tailwindcss": "^4",
+    "typescript": "^5.4",
+    "vite": "^5.4"
   }
 }
