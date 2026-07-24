@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Package, Download } from "lucide-react";
+import { Package, PackagePlus } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -71,8 +71,8 @@ export function VersionCard() {
               )}
             </SelectContent>
           </Select>
-          <Button onClick={() => setIsModalOpen(true)}>
-            <Download className="h-4 w-4" />
+          <Button variant="outline" onClick={() => setIsModalOpen(true)} className="flex-1">
+            <PackagePlus className="h-4 w-4" />
             {t("card.version.install")}
           </Button>
         </div>

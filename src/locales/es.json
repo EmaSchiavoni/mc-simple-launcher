@@ -26,7 +26,7 @@
     "version": {
       "title": "Versión",
       "placeholder": "Selección de versión próximamente.",
-      "install": "Instalar Versión",
+      "install": "Instalar nueva versión",
       "selectPlaceholder": "Selecciona una versión...",
       "noVersions": "Ninguna versión instalada"
     },
