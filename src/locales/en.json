@@ -49,7 +49,7 @@
     },
     "memory": {
       "title": "Memory",
-      "placeholder": "Memory settings coming soon."
+      "setDefaultValues": "Set default values"
     },
     "launch": {
       "title": "Launch",

@@ -360,30 +360,3 @@ pub fn get_game_arguments(version: &VersionJson) -> Vec<String> {
     args
 }
 
-pub fn extract_recommended_memory(args: &[String]) -> (u64, u64) {
-    let mut min_mem = 512;
-    let mut max_mem = 1024;
-    for arg in args {
-        if arg.starts_with("-Xms") {
-            if let Some(val) = arg.strip_prefix("-Xms") {
-                min_mem = parse_memory_value(val);
-            }
-        } else if arg.starts_with("-Xmx") {
-            if let Some(val) = arg.strip_prefix("-Xmx") {
-                max_mem = parse_memory_value(val);
-            }
-        }
-    }
-    (min_mem, max_mem)
-}
-
-fn parse_memory_value(val: &str) -> u64 {
-    let val = val.trim();
-    if let Some(v) = val.strip_suffix("G").or(val.strip_suffix("g")) {
-        v.parse().unwrap_or(1) * 1024
-    } else if let Some(v) = val.strip_suffix("M").or(val.strip_suffix("m")) {
-        v.parse().unwrap_or(512)
-    } else {
-        val.parse().unwrap_or(512)
-    }
-}

@@ -69,6 +69,10 @@ export async function checkPathExists(path: string): Promise<boolean> {
   return invoke("check_path_exists", { path });
 }
 
+export async function getRecommendedMemory(): Promise<RecommendedMemory> {
+  return invoke("get_recommended_memory");
+}
+
 export async function pickFile(): Promise<string | null> {
   return invoke("pick_file");
 }
@@ -120,4 +124,9 @@ export interface LauncherSettings {
   username?: string;
   selected_version?: string;
   selected_version_url?: string;
+}
+
+export interface RecommendedMemory {
+  min_memory: number;
+  max_memory: number;
 }

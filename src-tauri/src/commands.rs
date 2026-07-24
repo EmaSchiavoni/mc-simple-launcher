@@ -113,3 +113,42 @@ pub async fn debug_build_command(config: launch::LaunchConfig) -> Result<String,
     let args = launch::build_launch_command(&config)?;
     Ok(args.join(" "))
 }
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+pub struct RecommendedMemory {
+    pub min_memory: u64,
+    pub max_memory: u64,
+}
+
+fn calculate_recommended_memory() -> (u64, u64) {
+    use sysinfo::System;
+
+    #[cfg(target_arch = "x86")]
+    {
+        println!("[memory] 32-bit x86 detected, capping at 1 GB");
+        return (1024, 1024);
+    }
+
+    let mut sys = System::new();
+    sys.refresh_memory();
+    let total_kb = sys.total_memory();
+    let total_mb = (total_kb / 1024) as u64;
+
+    println!("[memory] Total system RAM: {} MB", total_mb);
+
+    let max_by_percent = (total_mb as f64 * 0.75) as u64;
+    let max_by_os = total_mb.saturating_sub(2048);
+    let max_allowed = max_by_percent.min(max_by_os).min(8192).max(1024);
+
+    println!("[memory] 75% of RAM: {} MB, leaving 2 GB for OS: {} MB, capped at 8192 MB", max_by_percent, max_by_os);
+    println!("[memory] Recommended: {} MB (min = max = {} MB)", max_allowed, max_allowed);
+
+    (max_allowed, max_allowed)
+}
+
+#[tauri::command]
+pub async fn get_recommended_memory() -> Result<RecommendedMemory, LauncherError> {
+    let (min_memory, max_memory) = calculate_recommended_memory();
+    println!("[get_recommended_memory] Returning {}M min, {}M max", min_memory, max_memory);
+    Ok(RecommendedMemory { min_memory, max_memory })
+}

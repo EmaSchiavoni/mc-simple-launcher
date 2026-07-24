@@ -12,6 +12,8 @@ interface LauncherStore {
   gameDir: string;
   minMemory: number;
   maxMemory: number;
+  recommendedMinMemory: number;
+  recommendedMaxMemory: number;
   theme: "light" | "dark" | "system";
   language: string;
   username: string;
@@ -47,6 +49,7 @@ interface LauncherStore {
   refreshInstalledVersions: () => Promise<void>;
   fetchAvailableVersions: () => Promise<void>;
   fetchVersionDetails: (url: string) => Promise<VersionJson>;
+  fetchRecommendedMemory: () => Promise<void>;
   installVersion: (url: string) => Promise<void>;
   launch: () => Promise<void>;
   loadSettings: () => Promise<void>;
@@ -58,6 +61,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   gameDir: "",
   minMemory: 1024,
   maxMemory: 4096,
+  recommendedMinMemory: 0,
+  recommendedMaxMemory: 0,
   theme: "system",
   language: "en",
   username: "",
@@ -89,10 +94,16 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   setUsername: (name) => set({ username: name }),
   setSelectedVersion: (id, url) => {
     set({ selectedVersion: id, selectedVersionUrl: url ?? null });
-    get().pushDebugLog(`Version selected: ${id}${url ? ` (url: ${url})` : " (no url)"}`);
+    get().pushDebugLog(`Version selected: ${id}`);
   },
-  setMinMemory: (mb) => set({ minMemory: mb }),
-  setMaxMemory: (mb) => set({ maxMemory: mb }),
+  setMinMemory: (mb) => {
+    set({ minMemory: mb });
+    get().pushDebugLog(`Min memory set to: ${mb}`);
+  },
+  setMaxMemory: (mb) => {
+    set({ maxMemory: mb });
+    get().pushDebugLog(`Max memory set to: ${mb}`);
+  },
   setTheme: (theme) => set({ theme }),
   setLanguage: (lang) => set({ language: lang }),
   setError: (error) => set({ error }),
@@ -161,6 +172,20 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     return details;
   },
 
+  fetchRecommendedMemory: async () => {
+    try {
+      const mem = await tauri.getRecommendedMemory();
+      set({
+        recommendedMinMemory: mem.min_memory,
+        recommendedMaxMemory: mem.max_memory,
+      });
+      get().pushDebugLog(`System recommended memory: ${mem.min_memory}M (min), ${mem.max_memory}M (max)`);
+    } catch (err) {
+      set({ recommendedMinMemory: 0, recommendedMaxMemory: 0 });
+      get().pushDebugLog(`Failed to get recommended memory: ${err}`);
+    }
+  },
+
   installVersion: async (url) => {
     const { gameDir } = get();
     if (!gameDir) return;
@@ -200,32 +225,13 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     get().pushDebugLog("Launching game...");
     set({ isLaunching: true, lastCommand: null });
     try {
-      // Try to get version JSON from local file first, then fall back to remote URL
-      let versionJson: tauri.VersionJson;
-      let versionUrl = state.selectedVersionUrl;
-
-      if (!versionUrl && state.selectedVersion) {
-        const found = state.availableVersions.find((v) => v.id === state.selectedVersion);
-        if (found) {
-          versionUrl = found.url;
-          set({ selectedVersionUrl: versionUrl });
-        }
-      }
-
-      if (versionUrl) {
-        get().pushDebugLog(`Fetching version details from URL: ${versionUrl}`);
-        versionJson = await get().fetchVersionDetails(versionUrl);
-      } else {
-        get().pushDebugLog(`No URL available, loading local version JSON for ${selectedVersion}`);
-        versionJson = await tauri.loadLocalVersionJson(gameDir, selectedVersion);
-        // Cache it in the store
-        const cacheKey = `local:${selectedVersion}`;
-        set((s) => ({
-          versionDetails: { ...s.versionDetails, [cacheKey]: versionJson },
-        }));
-      }
+      get().pushDebugLog(`Loading local version JSON for ${selectedVersion}...`);
+      const versionJson = await tauri.loadLocalVersionJson(gameDir, selectedVersion);
 
       get().pushDebugLog("Version details loaded successfully");
+
+      const minMem = state.minMemory;
+      const maxMem = state.maxMemory;
 
       const config = {
         java_path: javaPath,
@@ -233,8 +239,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         version_id: selectedVersion,
         version_json: versionJson,
         username: state.username || "Player",
-        min_memory: state.minMemory,
-        max_memory: state.maxMemory,
+        min_memory: minMem,
+        max_memory: maxMem,
       };
 
       // DEBUG: build the command string for display
@@ -274,6 +280,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         updates.selectedVersionUrl = settings.selected_version_url;
       }
       set({ ...(updates as Partial<LauncherStore>), _loaded: true });
+
+      get().fetchRecommendedMemory();
 
       const lang = await tauri.detectSystemLanguage();
       set({ language: lang });

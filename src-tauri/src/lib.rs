@@ -30,6 +30,7 @@ pub fn run() {
             commands::launch_game,
             commands::debug_build_command,
             commands::check_path_exists,
+            commands::get_recommended_memory,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

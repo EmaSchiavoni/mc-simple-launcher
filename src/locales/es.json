@@ -49,7 +49,7 @@
     },
     "memory": {
       "title": "Memoria",
-      "placeholder": "Configuración de memoria próximamente."
+      "setDefaultValues": "Establecer valores predeterminados"
     },
     "launch": {
       "title": "Iniciar",
