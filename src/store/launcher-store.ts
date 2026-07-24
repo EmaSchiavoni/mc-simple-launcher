@@ -16,18 +16,20 @@ interface LauncherStore {
   language: string;
   username: string;
   selectedVersion: string | null;
+  selectedVersionUrl: string | null;
   installedVersions: InstalledVersion[];
   availableVersions: VersionEntry[];
   isInstalling: boolean;
   installProgress: string;
   isLaunching: boolean;
   error: string | null;
+  _loaded: boolean;
   versionDetails: Record<string, VersionJson>;
 
   setJavaPath: (path: string) => void;
   setGameDir: (path: string) => void;
   setUsername: (name: string) => void;
-  setSelectedVersion: (id: string | null) => void;
+  setSelectedVersion: (id: string | null, url?: string | null) => void;
   setMinMemory: (mb: number) => void;
   setMaxMemory: (mb: number) => void;
   setTheme: (theme: "light" | "dark" | "system") => void;
@@ -54,18 +56,25 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   language: "en",
   username: "",
   selectedVersion: null,
+  selectedVersionUrl: null,
   installedVersions: [],
   availableVersions: [],
   isInstalling: false,
   installProgress: "",
   isLaunching: false,
   error: null,
+  _loaded: false,
   versionDetails: {},
 
   setJavaPath: (path) => set({ javaPath: path }),
-  setGameDir: (path) => set({ gameDir: path }),
+  setGameDir: (path) => {
+    set({ gameDir: path });
+    if (path) {
+      get().refreshInstalledVersions();
+    }
+  },
   setUsername: (name) => set({ username: name }),
-  setSelectedVersion: (id) => set({ selectedVersion: id }),
+  setSelectedVersion: (id, url) => set({ selectedVersion: id, selectedVersionUrl: url ?? null }),
   setMinMemory: (mb) => set({ minMemory: mb }),
   setMaxMemory: (mb) => set({ maxMemory: mb }),
   setTheme: (theme) => set({ theme }),
@@ -137,17 +146,10 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   launch: async () => {
     const state = get();
-    if (!state.javaPath || !state.gameDir || !state.selectedVersion) return;
+    if (!state.javaPath || !state.gameDir || !state.selectedVersion || !state.selectedVersionUrl) return;
     set({ isLaunching: true });
     try {
-      const versionEntry = state.availableVersions.find(
-        (v) => v.id === state.selectedVersion,
-      );
-      if (!versionEntry) {
-        set({ isLaunching: false });
-        return;
-      }
-      const versionJson = await get().fetchVersionDetails(versionEntry.url);
+      const versionJson = await get().fetchVersionDetails(state.selectedVersionUrl);
       const pid = await tauri.launchGame({
         java_path: state.javaPath,
         game_dir: state.gameDir,
@@ -172,13 +174,14 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       if (settings.min_memory) updates.minMemory = settings.min_memory;
       if (settings.max_memory) updates.maxMemory = settings.max_memory;
       if (settings.theme) updates.theme = settings.theme;
-      set(updates as Partial<LauncherStore>);
+      set({ ...(updates as Partial<LauncherStore>), _loaded: true });
 
       const lang = await tauri.detectSystemLanguage();
-      set({ language: lang });
+      set({ language: lang, _loaded: true });
       i18n.changeLanguage(lang);
+      get().refreshInstalledVersions();
     } catch {
-      set({ error: "Failed to load settings" });
+      set({ error: "Failed to load settings", _loaded: true });
     }
   },
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Package, Download } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -20,6 +20,10 @@ export function VersionCard() {
   const setSelectedVersion = useLauncherStore((s) => s.setSelectedVersion);
   const installedVersions = useLauncherStore((s) => s.installedVersions);
   const availableVersions = useLauncherStore((s) => s.availableVersions);
+  const availableVersionMap = useMemo(
+    () => new Map(availableVersions.map((v) => [v.id, v.url])),
+    [availableVersions],
+  );
   const fetchAvailableVersions = useLauncherStore((s) => s.fetchAvailableVersions);
   const refreshInstalledVersions = useLauncherStore((s) => s.refreshInstalledVersions);
   const gameDir = useLauncherStore((s) => s.gameDir);
@@ -48,7 +52,7 @@ export function VersionCard() {
         <div className="flex gap-2">
           <Select
             value={selectedVersion || undefined}
-            onValueChange={setSelectedVersion}
+            onValueChange={(id) => setSelectedVersion(id, availableVersionMap.get(id) || null)}
           >
             <SelectTrigger className="flex-1">
               <SelectValue placeholder={t("card.version.selectPlaceholder")} />
