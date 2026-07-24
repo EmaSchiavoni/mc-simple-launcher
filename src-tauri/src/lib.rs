@@ -3,7 +3,9 @@ pub mod error;
 pub mod game_dir;
 pub mod install;
 pub mod java;
+pub mod launch;
 pub mod manifest;
+pub mod process;
 pub mod settings;
 pub mod version_json;
 
@@ -22,6 +24,7 @@ pub fn run() {
             commands::get_installed_versions,
             commands::save_settings,
             commands::load_settings,
+            commands::launch_game,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

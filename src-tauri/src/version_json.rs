@@ -4,6 +4,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::LauncherError;
 
+pub fn offline_uuid(username: &str) -> String {
+    use uuid::Uuid;
+    let uuid = Uuid::new_v3(&Uuid::NAMESPACE_DNS, username.as_bytes());
+    uuid.to_string()
+}
+
 #[derive(Deserialize, Serialize, Clone, Debug)]
 pub struct VersionJson {
     pub id: String,
@@ -277,6 +283,20 @@ pub fn get_classpath(libraries: &[Library]) -> Vec<String> {
                 .map(|a| a.path.clone())
         })
         .collect()
+}
+
+pub fn get_full_classpath(
+    libraries: &[Library],
+    version_id: &str,
+    game_dir: &str,
+) -> Vec<String> {
+    let mut classpath = Vec::new();
+    classpath.push(format!(
+        "{}/versions/{}/{}.jar",
+        game_dir, version_id, version_id
+    ));
+    classpath.extend(get_classpath(libraries));
+    classpath
 }
 
 pub fn get_jvm_arguments(version: &VersionJson) -> Vec<String> {

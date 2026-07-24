@@ -2,7 +2,7 @@ use tauri::AppHandle;
 use tauri_plugin_shell::ShellExt;
 
 use crate::error::LauncherError;
-use crate::{game_dir, install, java, manifest, settings, version_json};
+use crate::{game_dir, install, java, launch, manifest, process, settings, version_json, version_json::offline_uuid};
 
 #[tauri::command]
 pub async fn detect_java() -> Result<String, LauncherError> {
@@ -22,8 +22,7 @@ pub async fn open_game_dir(path: String) -> Result<(), LauncherError> {
 
 #[tauri::command]
 pub async fn open_url(url: String, app_handle: AppHandle) -> Result<(), LauncherError> {
-    app_handle
-        .shell()
+    tauri_plugin_shell::ShellExt::shell(&app_handle)
         .open(&url, None)
         .map_err(|e| LauncherError::LaunchFailed(e.to_string()))?;
     Ok(())
@@ -75,4 +74,10 @@ pub async fn save_settings(settings: settings::LauncherSettings, app_handle: App
 #[tauri::command]
 pub async fn load_settings(app_handle: AppHandle) -> Result<settings::LauncherSettings, LauncherError> {
     settings::load_settings(&app_handle)
+}
+
+#[tauri::command]
+pub async fn launch_game(config: launch::LaunchConfig) -> Result<u32, LauncherError> {
+    let args = launch::build_launch_command(&config)?;
+    process::launch_detached(&config.java_path, &args)
 }
