@@ -24,7 +24,22 @@
     },
     "version": {
       "title": "Versión",
-      "placeholder": "Selección de versión próximamente."
+      "placeholder": "Selección de versión próximamente.",
+      "install": "Instalar Versión",
+      "selectPlaceholder": "Selecciona una versión...",
+      "noVersions": "Ninguna versión instalada"
+    },
+    "modal": {
+      "install": {
+        "title": "Instalar Versión de Minecraft",
+        "searchPlaceholder": "Buscar versiones...",
+        "installed": "Instalada",
+        "release": "Lanzamiento",
+        "snapshot": "Snapshot",
+        "oldBeta": "Beta Antigua",
+        "oldAlpha": "Alpha Antigua",
+        "loading": "Cargando versiones..."
+      }
     },
     "profile": {
       "title": "Perfil",
@@ -52,6 +67,7 @@
     "maxMemory": "Memoria Máxima",
     "mb": "MB",
     "recommended": "Recomendado",
+    "noResults": "Sin resultados",
     "noJava": "Java no detectado",
     "noGameDir": "Directorio del juego no establecido",
     "noVersion": "Ninguna versión seleccionada",

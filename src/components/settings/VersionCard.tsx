@@ -1,9 +1,40 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Package, Download } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Package } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { useLauncherStore } from "@/store/launcher-store";
+import { InstallVersionModal } from "@/components/modals/InstallVersionModal";
 
 export function VersionCard() {
   const { t } = useTranslation();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const selectedVersion = useLauncherStore((s) => s.selectedVersion);
+  const setSelectedVersion = useLauncherStore((s) => s.setSelectedVersion);
+  const installedVersions = useLauncherStore((s) => s.installedVersions);
+  const availableVersions = useLauncherStore((s) => s.availableVersions);
+  const fetchAvailableVersions = useLauncherStore((s) => s.fetchAvailableVersions);
+  const refreshInstalledVersions = useLauncherStore((s) => s.refreshInstalledVersions);
+  const gameDir = useLauncherStore((s) => s.gameDir);
+
+  useEffect(() => {
+    if (availableVersions.length === 0) {
+      fetchAvailableVersions();
+    }
+  }, [availableVersions.length, fetchAvailableVersions]);
+
+  useEffect(() => {
+    if (gameDir && installedVersions.length === 0) {
+      refreshInstalledVersions();
+    }
+  }, [gameDir, installedVersions.length, refreshInstalledVersions]);
 
   return (
     <Card id="version">
@@ -13,9 +44,39 @@ export function VersionCard() {
           {t("card.version.title")}
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">{t("card.version.placeholder")}</p>
+      <CardContent className="space-y-3">
+        <div className="flex gap-2">
+          <Select
+            value={selectedVersion || undefined}
+            onValueChange={setSelectedVersion}
+          >
+            <SelectTrigger className="flex-1">
+              <SelectValue placeholder={t("card.version.selectPlaceholder")} />
+            </SelectTrigger>
+            <SelectContent>
+              {installedVersions.length === 0 ? (
+                <SelectItem value="_none" disabled>
+                  {t("card.version.noVersions")}
+                </SelectItem>
+              ) : (
+                installedVersions.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.id}
+                  </SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+          <Button onClick={() => setIsModalOpen(true)}>
+            <Download className="h-4 w-4" />
+            {t("card.version.install")}
+          </Button>
+        </div>
       </CardContent>
+      <InstallVersionModal
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+      />
     </Card>
   );
 }
