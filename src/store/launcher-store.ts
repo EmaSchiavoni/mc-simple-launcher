@@ -21,6 +21,7 @@ interface LauncherStore {
   isInstalling: boolean;
   installProgress: string;
   isLaunching: boolean;
+  error: string | null;
   versionDetails: Record<string, VersionJson>;
 
   setJavaPath: (path: string) => void;
@@ -31,6 +32,7 @@ interface LauncherStore {
   setMaxMemory: (mb: number) => void;
   setTheme: (theme: "light" | "dark" | "system") => void;
   setLanguage: (lang: string) => void;
+  setError: (error: string | null) => void;
 
   detectJava: () => Promise<void>;
   detectGameDir: () => Promise<void>;
@@ -57,6 +59,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   isInstalling: false,
   installProgress: "",
   isLaunching: false,
+  error: null,
   versionDetails: {},
 
   setJavaPath: (path) => set({ javaPath: path }),
@@ -67,20 +70,23 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   setMaxMemory: (mb) => set({ maxMemory: mb }),
   setTheme: (theme) => set({ theme }),
   setLanguage: (lang) => set({ language: lang }),
+  setError: (error) => set({ error }),
 
   detectJava: async () => {
     try {
       const path = await tauri.detectJava();
-      set({ javaPath: path });
+      set({ javaPath: path, error: null });
     } catch {
+      set({ error: "Failed to detect Java" });
     }
   },
 
   detectGameDir: async () => {
     try {
       const path = await tauri.detectGameDir();
-      set({ gameDir: path });
+      set({ gameDir: path, error: null });
     } catch {
+      set({ error: "Failed to detect game directory" });
     }
   },
 
@@ -91,14 +97,16 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       const ids = await tauri.getInstalledVersions(gameDir);
       set({ installedVersions: ids.map((id) => ({ id })) });
     } catch {
+      set({ error: "Failed to refresh installed versions" });
     }
   },
 
   fetchAvailableVersions: async () => {
     try {
       const versions = await tauri.fetchVersions();
-      set({ availableVersions: versions });
+      set({ availableVersions: versions, error: null });
     } catch {
+      set({ error: "Failed to fetch available versions" });
     }
   },
 
@@ -123,7 +131,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       set({ isInstalling: false, installProgress: "" });
       await get().refreshInstalledVersions();
     } catch {
-      set({ isInstalling: false, installProgress: "" });
+      set({ isInstalling: false, installProgress: "", error: "Failed to install version" });
     }
   },
 
@@ -151,7 +159,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       });
       set({ isLaunching: false });
     } catch {
-      set({ isLaunching: false });
+      set({ isLaunching: false, error: "Failed to launch game" });
     }
   },
 
@@ -170,6 +178,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       set({ language: lang });
       i18n.changeLanguage(lang);
     } catch {
+      set({ error: "Failed to load settings" });
     }
   },
 
@@ -184,6 +193,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         theme: state.theme,
       });
     } catch {
+      set({ error: "Failed to save settings" });
     }
   },
 }));
