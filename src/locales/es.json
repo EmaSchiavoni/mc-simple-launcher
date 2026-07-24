@@ -1,0 +1,59 @@
+{
+  "app": {
+    "title": "MC Simple Launcher"
+  },
+  "nav": {
+    "java": "Java",
+    "gameDir": "Directorio del Juego",
+    "version": "Versión",
+    "profile": "Perfil",
+    "memory": "Memoria",
+    "launch": "Iniciar",
+    "donate": "Donar"
+  },
+  "card": {
+    "java": {
+      "title": "Java",
+      "placeholder": "Configuración de la ruta de Java próximamente."
+    },
+    "gameDir": {
+      "title": "Directorio del Juego",
+      "placeholder": "Configuración del directorio del juego próximamente."
+    },
+    "version": {
+      "title": "Versión",
+      "placeholder": "Selección de versión próximamente."
+    },
+    "profile": {
+      "title": "Perfil",
+      "placeholder": "Configuración de perfil próximamente."
+    },
+    "memory": {
+      "title": "Memoria",
+      "placeholder": "Configuración de memoria próximamente."
+    },
+    "launch": {
+      "title": "Iniciar",
+      "placeholder": "Controles de inicio del juego próximamente."
+    }
+  },
+  "common": {
+    "detect": "Detectar",
+    "browse": "Examinar",
+    "openFolder": "Abrir Carpeta",
+    "install": "Instalar",
+    "launch": "Iniciar",
+    "cancel": "Cancelar",
+    "search": "Buscar",
+    "username": "Nombre de Usuario",
+    "minMemory": "Memoria Mínima",
+    "maxMemory": "Memoria Máxima",
+    "mb": "MB",
+    "recommended": "Recomendado",
+    "noJava": "Java no detectado",
+    "noGameDir": "Directorio del juego no establecido",
+    "noVersion": "Ninguna versión seleccionada",
+    "installing": "Instalando...",
+    "launching": "Iniciando..."
+  }
+}

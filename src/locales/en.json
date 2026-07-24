@@ -1,0 +1,59 @@
+{
+  "app": {
+    "title": "MC Simple Launcher"
+  },
+  "nav": {
+    "java": "Java",
+    "gameDir": "Game Directory",
+    "version": "Version",
+    "profile": "Profile",
+    "memory": "Memory",
+    "launch": "Launch",
+    "donate": "Donate"
+  },
+  "card": {
+    "java": {
+      "title": "Java",
+      "placeholder": "Java path settings coming soon."
+    },
+    "gameDir": {
+      "title": "Game Directory",
+      "placeholder": "Game directory settings coming soon."
+    },
+    "version": {
+      "title": "Version",
+      "placeholder": "Version selection coming soon."
+    },
+    "profile": {
+      "title": "Profile",
+      "placeholder": "Profile settings coming soon."
+    },
+    "memory": {
+      "title": "Memory",
+      "placeholder": "Memory settings coming soon."
+    },
+    "launch": {
+      "title": "Launch",
+      "placeholder": "Launch game controls coming soon."
+    }
+  },
+  "common": {
+    "detect": "Detect",
+    "browse": "Browse",
+    "openFolder": "Open Folder",
+    "install": "Install",
+    "launch": "Launch",
+    "cancel": "Cancel",
+    "search": "Search",
+    "username": "Username",
+    "minMemory": "Min Memory",
+    "maxMemory": "Max Memory",
+    "mb": "MB",
+    "recommended": "Recommended",
+    "noJava": "Java not detected",
+    "noGameDir": "Game directory not set",
+    "noVersion": "No version selected",
+    "installing": "Installing...",
+    "launching": "Launching..."
+  }
+}
