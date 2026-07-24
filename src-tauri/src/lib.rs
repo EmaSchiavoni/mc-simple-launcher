@@ -25,6 +25,7 @@ pub fn run() {
             commands::save_settings,
             commands::load_settings,
             commands::launch_game,
+            commands::debug_build_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

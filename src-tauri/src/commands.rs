@@ -79,3 +79,10 @@ pub async fn launch_game(config: launch::LaunchConfig) -> Result<u32, LauncherEr
     let args = launch::build_launch_command(&config)?;
     process::launch_detached(&config.java_path, &args)
 }
+
+// DEBUG: remove after launch issues are fixed
+#[tauri::command]
+pub async fn debug_build_command(config: launch::LaunchConfig) -> Result<String, LauncherError> {
+    let args = launch::build_launch_command(&config)?;
+    Ok(args.join(" "))
+}

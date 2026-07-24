@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { X } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -6,10 +6,13 @@ import { MainContent } from "@/components/layout/MainContent";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { useLauncherStore } from "@/store/launcher-store";
+import { DebugPanel } from "@/components/layout/DebugPanel";
 
 export function Layout() {
   const error = useLauncherStore((s) => s.error);
   const setError = useLauncherStore((s) => s.setError);
+  // DEBUG: remove after launch issues are fixed
+  const [showDebug, setShowDebug] = useState(false);
 
   useEffect(() => {
     if (error) {
@@ -17,6 +20,18 @@ export function Layout() {
       return () => clearTimeout(timer);
     }
   }, [error, setError]);
+
+  // DEBUG: Ctrl+D toggles debug panel — remove after launch issues are fixed
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === "d") {
+        e.preventDefault();
+        setShowDebug((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   return (
     <TooltipProvider>
@@ -38,6 +53,7 @@ export function Layout() {
           )}
           <Outlet />
         </MainContent>
+        <DebugPanel open={showDebug} onClose={() => setShowDebug(false)} />
       </div>
     </TooltipProvider>
   );

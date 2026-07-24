@@ -11,6 +11,40 @@ pub struct LaunchConfig {
     pub max_memory: u64,
 }
 
+fn resolve_tokens(arg: &str, config: &LaunchConfig) -> String {
+    use uuid::Uuid;
+
+    let auth_uuid = version_json::offline_uuid(&config.username);
+    let auth_access_token = Uuid::new_v4().to_string();
+    let assets_root = format!("{}/assets", config.game_dir);
+    let assets_index_name = config.version_json.asset_index.as_ref().map_or("".to_string(), |a| a.id.clone());
+    let game_assets = format!("{}/assets", config.game_dir);
+    let natives_directory = format!("{}/versions/{}/{}-natives", config.game_dir, config.version_id, config.version_id);
+    let library_directory = format!("{}/libraries", config.game_dir);
+
+    let token_map = vec![
+        ("${auth_player_name}", config.username.as_str()),
+        ("${auth_uuid}", auth_uuid.as_str()),
+        ("${auth_access_token}", auth_access_token.as_str()),
+        ("${user_type}", "mojang"),
+        ("${version_name}", config.version_id.as_str()),
+        ("${game_directory}", config.game_dir.as_str()),
+        ("${assets_root}", assets_root.as_str()),
+        ("${assets_index_name}", assets_index_name.as_str()),
+        ("${game_assets}", game_assets.as_str()),
+        ("${natives_directory}", natives_directory.as_str()),
+        ("${launcher_name}", "mc-simple-launcher"),
+        ("${launcher_version}", "1.0.0"),
+        ("${library_directory}", library_directory.as_str()),
+    ];
+
+    let mut result = arg.to_string();
+    for (token, value) in &token_map {
+        result = result.replace(token, value);
+    }
+    result
+}
+
 pub fn build_launch_command(config: &LaunchConfig) -> Result<Vec<String>, LauncherError> {
     let mut cmd = Vec::new();
 
@@ -25,9 +59,19 @@ pub fn build_launch_command(config: &LaunchConfig) -> Result<Vec<String>, Launch
     cmd.push(classpath);
 
     let mut jvm_args = build_jvm_args(&config.version_json, config.min_memory, config.max_memory);
+    for arg in &mut jvm_args {
+        *arg = resolve_tokens(arg, config);
+    }
     cmd.append(&mut jvm_args);
 
-    let mut game_args = build_game_args(&config.version_json, &config.username, &config.game_dir);
+    if let Some(main_class) = &config.version_json.main_class {
+        cmd.push(main_class.clone());
+    }
+
+    let mut game_args = build_game_args(&config.version_json);
+    for arg in &mut game_args {
+        *arg = resolve_tokens(arg, config);
+    }
     cmd.append(&mut game_args);
 
     Ok(cmd)
@@ -40,20 +84,16 @@ fn build_classpath(
 ) -> Result<String, LauncherError> {
     let mut paths = Vec::new();
 
-    if let Some(downloads) = &version.downloads {
-        if let Some(_client) = &downloads.client {
-            paths.push(format!(
-                "{}/{}/versions/{}/{}.jar",
-                game_dir, "versions", version_id, version_id
-            ));
-        }
-    }
+    paths.push(format!(
+        "{}/versions/{}/{}.jar",
+        game_dir, version_id, version_id
+    ));
 
     for library in &version.libraries {
         if version_json::is_library_allowed(library) {
             if let Some(download) = &library.downloads {
                 if let Some(artifact) = &download.artifact {
-                    paths.push(artifact.path.clone());
+                    paths.push(format!("{}/libraries/{}", game_dir, artifact.path));
                 }
             }
         }
@@ -83,8 +123,6 @@ fn build_jvm_args(
 
 fn build_game_args(
     version: &version_json::VersionJson,
-    _username: &str,
-    _game_dir: &str,
 ) -> Vec<String> {
     let mut args = Vec::new();
 

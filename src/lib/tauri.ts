@@ -37,6 +37,11 @@ export async function launchGame(config: LaunchConfig): Promise<number> {
   return invoke("launch_game", { config });
 }
 
+// DEBUG: remove after launch issues are fixed
+export async function debugBuildCommand(config: LaunchConfig): Promise<string> {
+  return invoke("debug_build_command", { config });
+}
+
 export async function saveSettings(settings: LauncherSettings): Promise<void> {
   return invoke("save_settings", { settings });
 }

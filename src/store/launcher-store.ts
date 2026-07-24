@@ -25,6 +25,9 @@ interface LauncherStore {
   error: string | null;
   _loaded: boolean;
   versionDetails: Record<string, VersionJson>;
+  // DEBUG: debug log entries — remove after launch issues are fixed
+  debugLogEntries: string[];
+  lastCommand: string | null;
 
   setJavaPath: (path: string) => void;
   setGameDir: (path: string) => void;
@@ -35,6 +38,9 @@ interface LauncherStore {
   setTheme: (theme: "light" | "dark" | "system") => void;
   setLanguage: (lang: string) => void;
   setError: (error: string | null) => void;
+  // DEBUG: remove after launch issues are fixed
+  pushDebugLog: (msg: string) => void;
+  clearDebugLog: () => void;
 
   detectJava: () => Promise<void>;
   detectGameDir: () => Promise<void>;
@@ -65,28 +71,47 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   error: null,
   _loaded: false,
   versionDetails: {},
+  // DEBUG: remove after launch issues are fixed
+  debugLogEntries: [],
+  lastCommand: null,
 
-  setJavaPath: (path) => set({ javaPath: path }),
+  setJavaPath: (path) => {
+    set({ javaPath: path });
+    get().pushDebugLog(`Java path set to: ${path}`);
+  },
   setGameDir: (path) => {
     set({ gameDir: path });
+    get().pushDebugLog(`Game directory set to: ${path}`);
     if (path) {
       get().refreshInstalledVersions();
     }
   },
   setUsername: (name) => set({ username: name }),
-  setSelectedVersion: (id, url) => set({ selectedVersion: id, selectedVersionUrl: url ?? null }),
+  setSelectedVersion: (id, url) => {
+    set({ selectedVersion: id, selectedVersionUrl: url ?? null });
+    get().pushDebugLog(`Version selected: ${id}${url ? ` (url: ${url})` : " (no url)"}`);
+  },
   setMinMemory: (mb) => set({ minMemory: mb }),
   setMaxMemory: (mb) => set({ maxMemory: mb }),
   setTheme: (theme) => set({ theme }),
   setLanguage: (lang) => set({ language: lang }),
   setError: (error) => set({ error }),
+  // DEBUG: remove after launch issues are fixed
+  pushDebugLog: (msg) => {
+    const time = new Date().toLocaleTimeString();
+    set((s) => ({ debugLogEntries: [...s.debugLogEntries, `[${time}] ${msg}`] }));
+  },
+  clearDebugLog: () => set({ debugLogEntries: [], lastCommand: null }),
 
   detectJava: async () => {
     try {
       const path = await tauri.detectJava();
       set({ javaPath: path, error: null });
+      get().pushDebugLog(`Java detected automatically: ${path}`);
     } catch {
-      set({ error: "Failed to detect Java" });
+      const msg = "Failed to detect Java";
+      set({ error: msg });
+      get().pushDebugLog(msg);
     }
   },
 
@@ -94,8 +119,11 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     try {
       const path = await tauri.detectGameDir();
       set({ gameDir: path, error: null });
+      get().pushDebugLog(`Game directory detected automatically: ${path}`);
     } catch {
-      set({ error: "Failed to detect game directory" });
+      const msg = "Failed to detect game directory";
+      set({ error: msg });
+      get().pushDebugLog(msg);
     }
   },
 
@@ -105,6 +133,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       if (!gameDir) return;
       const ids = await tauri.getInstalledVersions(gameDir);
       set({ installedVersions: ids.map((id) => ({ id })) });
+      get().pushDebugLog(`Installed versions refreshed: ${ids.length} found`);
     } catch {
       set({ error: "Failed to refresh installed versions" });
     }
@@ -114,6 +143,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     try {
       const versions = await tauri.fetchVersions();
       set({ availableVersions: versions, error: null });
+      get().pushDebugLog(`Available versions fetched: ${versions.length} entries`);
     } catch {
       set({ error: "Failed to fetch available versions" });
     }
@@ -135,33 +165,85 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     const { gameDir } = get();
     if (!gameDir) return;
     set({ isInstalling: true, installProgress: "" });
+    get().pushDebugLog(`Starting installation from URL: ${url}`);
     try {
       await tauri.installVersion(url, gameDir);
       set({ isInstalling: false, installProgress: "" });
+      get().pushDebugLog("Installation complete");
       await get().refreshInstalledVersions();
     } catch {
-      set({ isInstalling: false, installProgress: "", error: "Failed to install version" });
+      const msg = "Failed to install version";
+      set({ isInstalling: false, installProgress: "", error: msg });
+      get().pushDebugLog(msg);
     }
   },
 
+  // DEBUG: the whole launch action has debug logging added — remove after launch issues are fixed
   launch: async () => {
     const state = get();
-    if (!state.javaPath || !state.gameDir || !state.selectedVersion || !state.selectedVersionUrl) return;
-    set({ isLaunching: true });
+    const missing: string[] = [];
+    if (!state.javaPath) missing.push("javaPath");
+    if (!state.gameDir) missing.push("gameDir");
+    if (!state.selectedVersion) missing.push("selectedVersion");
+
+    // If selectedVersionUrl is null, try to look it up from availableVersions
+    let versionUrl = state.selectedVersionUrl;
+    if (!versionUrl && state.selectedVersion) {
+      const found = state.availableVersions.find((v) => v.id === state.selectedVersion);
+      if (found) {
+        versionUrl = found.url;
+        set({ selectedVersionUrl: versionUrl });
+        get().pushDebugLog(`Version URL looked up from available versions: ${versionUrl}`);
+      } else {
+        missing.push("selectedVersionUrl (not found in available versions)");
+      }
+    }
+
+    if (missing.length > 0) {
+      const msg = `Cannot launch: missing ${missing.join(", ")}`;
+      get().pushDebugLog(msg);
+      return;
+    }
+
+    const javaPath = state.javaPath!;
+    const gameDir = state.gameDir!;
+    const selectedVersion = state.selectedVersion!;
+    const selectedVersionUrl = versionUrl!;
+
+    get().pushDebugLog("Launching game...");
+    set({ isLaunching: true, lastCommand: null });
     try {
-      const versionJson = await get().fetchVersionDetails(state.selectedVersionUrl);
-      await tauri.launchGame({
-        java_path: state.javaPath,
-        game_dir: state.gameDir,
-        version_id: state.selectedVersion,
+      get().pushDebugLog("Fetching version details...");
+      const versionJson = await get().fetchVersionDetails(selectedVersionUrl);
+      get().pushDebugLog("Version details fetched successfully");
+
+      const config = {
+        java_path: javaPath,
+        game_dir: gameDir,
+        version_id: selectedVersion,
         version_json: versionJson,
         username: state.username || "Player",
         min_memory: state.minMemory,
         max_memory: state.maxMemory,
-      });
+      };
+
+      // DEBUG: build the command string for display
+      try {
+        const cmd = await tauri.debugBuildCommand(config);
+        set({ lastCommand: cmd });
+        get().pushDebugLog(`Launch command: ${cmd}`);
+      } catch (e) {
+        get().pushDebugLog(`Failed to build command for preview: ${e}`);
+      }
+
+      get().pushDebugLog("Invoking launch_game...");
+      await tauri.launchGame(config);
+      get().pushDebugLog("Game launched successfully");
       set({ isLaunching: false });
-    } catch {
-      set({ isLaunching: false, error: "Failed to launch game" });
+    } catch (err) {
+      const errMsg = String(err);
+      set({ isLaunching: false, error: errMsg });
+      get().pushDebugLog(`ERROR: ${errMsg}`);
     }
   },
 
