@@ -3,17 +3,15 @@ import { GameDirCard } from "@/components/settings/GameDirCard";
 import { VersionCard } from "@/components/settings/VersionCard";
 import { ProfileCard } from "@/components/settings/ProfileCard";
 import { MemoryCard } from "@/components/settings/MemoryCard";
-import { LaunchCard } from "@/components/settings/LaunchCard";
 
 export function LauncherPage() {
   return (
-    <>
-      <div className="card-enter transition-all duration-300 hover:shadow-lg"><JavaPathCard /></div>
-      <div className="card-enter transition-all duration-300 hover:shadow-lg"><GameDirCard /></div>
-      <div className="card-enter transition-all duration-300 hover:shadow-lg"><VersionCard /></div>
-      <div className="card-enter transition-all duration-300 hover:shadow-lg"><ProfileCard /></div>
-      <div className="card-enter transition-all duration-300 hover:shadow-lg"><MemoryCard /></div>
-      <div className="card-enter transition-all duration-300 hover:shadow-lg"><LaunchCard /></div>
-    </>
+    <div className="flex flex-wrap gap-6">
+      <div className="card-enter transition-all duration-300 hover:shadow-lg flex-1 min-w-[320px]"><JavaPathCard /></div>
+      <div className="card-enter transition-all duration-300 hover:shadow-lg flex-1 min-w-[320px]"><GameDirCard /></div>
+      <div className="card-enter transition-all duration-300 hover:shadow-lg flex-1 min-w-[320px]"><VersionCard /></div>
+      <div className="card-enter transition-all duration-300 hover:shadow-lg flex-1 min-w-[320px]"><ProfileCard /></div>
+      <div className="card-enter transition-all duration-300 hover:shadow-lg flex-1 min-w-[320px]"><MemoryCard /></div>
+    </div>
   );
 }

@@ -2,12 +2,13 @@ import { ReactNode } from "react";
 
 interface MainContentProps {
   children: ReactNode;
+  collapsed?: boolean;
 }
 
-export function MainContent({ children }: MainContentProps) {
+export function MainContent({ children, collapsed }: MainContentProps) {
   return (
-    <main className="ml-64 min-h-screen">
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+    <main className={`min-h-screen transition-all duration-300 ${collapsed ? 'ml-16' : 'ml-64'}`}>
+      <div className="mx-auto px-6 py-8 pb-24">
         {children}
       </div>
     </main>

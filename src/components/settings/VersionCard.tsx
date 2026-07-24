@@ -49,7 +49,7 @@ export function VersionCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <Select
             value={selectedVersion || undefined}
             onValueChange={(id) => setSelectedVersion(id, availableVersionMap.get(id) || null)}

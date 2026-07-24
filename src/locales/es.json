@@ -9,7 +9,8 @@
     "profile": "Perfil",
     "memory": "Memoria",
     "launch": "Iniciar",
-    "donate": "Donar"
+    "donate": "Donar",
+    "toggleTheme": "Cambiar tema"
   },
   "card": {
     "java": {

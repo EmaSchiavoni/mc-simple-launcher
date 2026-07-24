@@ -20,5 +20,8 @@ export function useTheme() {
     return () => mediaQuery.removeEventListener("change", applyTheme);
   }, [theme]);
 
-  return { theme, setTheme };
+  const isDark =
+    theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+  return { theme, setTheme, isDark };
 }

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Binary, Info, ExternalLink } from "lucide-react";
+import { Binary, Info, ExternalLink, FolderOpen } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useLauncherStore } from "@/store/launcher-store";
-import { openGameDir } from "@/lib/tauri";
+import { openGameDir, pickFile } from "@/lib/tauri";
 
 export function JavaPathCard() {
   const { t } = useTranslation();
   const javaPath = useLauncherStore((s) => s.javaPath);
   const setJavaPath = useLauncherStore((s) => s.setJavaPath);
-  const detectJava = useLauncherStore((s) => s.detectJava);
+
+  const handleBrowse = async () => {
+    const file = await pickFile();
+    if (file) setJavaPath(file);
+  };
 
   const handleOpenFolder = () => {
     if (javaPath) {
@@ -43,23 +47,26 @@ export function JavaPathCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <Input
             value={javaPath}
             onChange={(e) => setJavaPath(e.target.value)}
             placeholder="C:\\Program Files\\Java\\bin\\java.exe"
-            className="flex-1 font-mono text-xs"
+            className="w-full font-mono text-xs"
           />
-          <Button variant="outline" onClick={detectJava}>
-            {t("common.detect")}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleBrowse} className="flex-1">
+              <FolderOpen className="h-4 w-4" />
+              {t("common.browse")}
+            </Button>
+            {javaPath && (
+              <Button variant="outline" onClick={handleOpenFolder} className="flex-1">
+                <ExternalLink className="h-4 w-4" />
+                {t("common.openFolder")}
+              </Button>
+            )}
+          </div>
         </div>
-        {javaPath && (
-          <Button variant="ghost" size="sm" onClick={handleOpenFolder}>
-            <ExternalLink className="h-4 w-4" />
-            {t("common.openFolder")}
-          </Button>
-        )}
       </CardContent>
     </Card>
   );

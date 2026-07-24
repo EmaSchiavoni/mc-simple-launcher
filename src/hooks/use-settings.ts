@@ -9,7 +9,11 @@ export function useSettings() {
   const theme = useLauncherStore((s) => s.theme);
   const minMemory = useLauncherStore((s) => s.minMemory);
   const maxMemory = useLauncherStore((s) => s.maxMemory);
+  const username = useLauncherStore((s) => s.username);
+  const selectedVersion = useLauncherStore((s) => s.selectedVersion);
   const loaded = useLauncherStore((s) => s._loaded);
+  const detectJava = useLauncherStore((s) => s.detectJava);
+  const detectGameDir = useLauncherStore((s) => s.detectGameDir);
   const firstSave = useRef(true);
 
   useEffect(() => {
@@ -18,12 +22,18 @@ export function useSettings() {
 
   useEffect(() => {
     if (!loaded) return;
+    if (!javaPath) detectJava();
+    if (!gameDir) detectGameDir();
+  }, [loaded, javaPath, gameDir, detectJava, detectGameDir]);
+
+  useEffect(() => {
+    if (!loaded) return;
     if (firstSave.current) {
       firstSave.current = false;
       return;
     }
     saveSettings();
-  }, [javaPath, gameDir, theme, minMemory, maxMemory, saveSettings, loaded]);
+  }, [javaPath, gameDir, theme, minMemory, maxMemory, username, selectedVersion, saveSettings, loaded]);
 
   return { loadSettings, saveSettings };
 }

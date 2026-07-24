@@ -47,13 +47,13 @@ export function InstallVersionModal({ open, onOpenChange }: InstallVersionModalP
   const typeLabel = (type: string) => {
     switch (type) {
       case "release":
-        return t("modal.install.release");
+        return t("card.modal.install.release");
       case "snapshot":
-        return t("modal.install.snapshot");
+        return t("card.modal.install.snapshot");
       case "old_beta":
-        return t("modal.install.oldBeta");
+        return t("card.modal.install.oldBeta");
       case "old_alpha":
-        return t("modal.install.oldAlpha");
+        return t("card.modal.install.oldAlpha");
       default:
         return type;
     }
@@ -63,10 +63,10 @@ export function InstallVersionModal({ open, onOpenChange }: InstallVersionModalP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[80vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>{t("modal.install.title")}</DialogTitle>
+          <DialogTitle>{t("card.modal.install.title")}</DialogTitle>
         </DialogHeader>
         <Input
-          placeholder={t("modal.install.searchPlaceholder")}
+          placeholder={t("card.modal.install.searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="mb-2"
@@ -76,7 +76,7 @@ export function InstallVersionModal({ open, onOpenChange }: InstallVersionModalP
             {filtered.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4 text-center">
                 {availableVersions.length === 0
-                  ? t("modal.install.loading")
+                  ? t("card.modal.install.loading")
                   : t("common.noResults")}
               </p>
             ) : (
@@ -97,7 +97,7 @@ export function InstallVersionModal({ open, onOpenChange }: InstallVersionModalP
                     </div>
                     {isInstalled ? (
                       <Badge variant="secondary" className="shrink-0">
-                        {t("modal.install.installed")}
+                        {t("card.modal.install.installed")}
                       </Badge>
                     ) : (
                       <Button

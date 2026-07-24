@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Folder, Info, ExternalLink, Search } from "lucide-react";
+import { Folder, Info, ExternalLink, FolderOpen } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useLauncherStore } from "@/store/launcher-store";
-import { openGameDir } from "@/lib/tauri";
+import { openGameDir, pickDirectory } from "@/lib/tauri";
 
 export function GameDirCard() {
   const { t } = useTranslation();
   const gameDir = useLauncherStore((s) => s.gameDir);
   const setGameDir = useLauncherStore((s) => s.setGameDir);
-  const detectGameDir = useLauncherStore((s) => s.detectGameDir);
+
+  const handleBrowse = async () => {
+    const dir = await pickDirectory();
+    if (dir) setGameDir(dir);
+  };
 
   return (
     <Card id="game-dir">
@@ -36,24 +40,26 @@ export function GameDirCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <Input
             value={gameDir}
             onChange={(e) => setGameDir(e.target.value)}
             placeholder="C:\\Users\\User\\AppData\\Roaming\\.minecraft"
-            className="flex-1 font-mono text-xs"
+            className="w-full font-mono text-xs"
           />
-          <Button variant="outline" onClick={detectGameDir}>
-            <Search className="h-4 w-4" />
-            {t("common.detect")}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleBrowse} className="flex-1">
+              <FolderOpen className="h-4 w-4" />
+              {t("common.browse")}
+            </Button>
+            {gameDir && (
+              <Button variant="outline" onClick={() => openGameDir(gameDir)} className="flex-1">
+                <ExternalLink className="h-4 w-4" />
+                {t("common.openFolder")}
+              </Button>
+            )}
+          </div>
         </div>
-        {gameDir && (
-          <Button variant="ghost" size="sm" onClick={() => openGameDir(gameDir)}>
-            <ExternalLink className="h-4 w-4" />
-            {t("common.openFolder")}
-          </Button>
-        )}
       </CardContent>
     </Card>
   );
