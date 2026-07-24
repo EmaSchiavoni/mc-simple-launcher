@@ -12,10 +12,7 @@ pub struct LaunchConfig {
 }
 
 fn resolve_tokens(arg: &str, config: &LaunchConfig) -> String {
-    use uuid::Uuid;
-
     let auth_uuid = version_json::offline_uuid(&config.username);
-    let auth_access_token = Uuid::new_v4().to_string();
     let assets_root = format!("{}/assets", config.game_dir);
     let assets_index_name = config.version_json.asset_index.as_ref().map_or("".to_string(), |a| a.id.clone());
     let game_assets = format!("{}/assets", config.game_dir);
@@ -25,7 +22,7 @@ fn resolve_tokens(arg: &str, config: &LaunchConfig) -> String {
     let token_map = vec![
         ("${auth_player_name}", config.username.as_str()),
         ("${auth_uuid}", auth_uuid.as_str()),
-        ("${auth_access_token}", auth_access_token.as_str()),
+        ("${auth_access_token}", "0"),
         ("${user_type}", "mojang"),
         ("${version_name}", config.version_id.as_str()),
         ("${game_directory}", config.game_dir.as_str()),
@@ -55,7 +52,7 @@ pub fn build_launch_command(config: &LaunchConfig) -> Result<Vec<String>, Launch
         &config.game_dir,
         &config.version_id,
     )?;
-    cmd.push("-classpath".to_string());
+    cmd.push("-cp".to_string());
     cmd.push(classpath);
 
     let mut jvm_args = build_jvm_args(&config.version_json, config.min_memory, config.max_memory);
@@ -72,9 +69,37 @@ pub fn build_launch_command(config: &LaunchConfig) -> Result<Vec<String>, Launch
     for arg in &mut game_args {
         *arg = resolve_tokens(arg, config);
     }
+    game_args = filter_unused_args(game_args);
     cmd.append(&mut game_args);
 
     Ok(cmd)
+}
+
+fn should_skip_arg(arg: &str) -> bool {
+    matches!(
+        arg,
+        "--clientId" | "--xuid" | "--versionType" | "--width" | "--height"
+            | "--quickPlayPath" | "--quickPlaySingleplayer"
+            | "--quickPlayMultiplayer" | "--quickPlayRealms" | "--demo"
+    )
+}
+
+fn filter_unused_args(args: Vec<String>) -> Vec<String> {
+    let mut result = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        if should_skip_arg(&args[i]) {
+            if args[i] == "--demo" {
+                i += 1;
+            } else {
+                i += 2;
+            }
+        } else {
+            result.push(args[i].clone());
+            i += 1;
+        }
+    }
+    result
 }
 
 fn build_classpath(

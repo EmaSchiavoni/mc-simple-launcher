@@ -295,6 +295,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         theme: state.theme,
         username: state.username || undefined,
         selected_version: state.selectedVersion || undefined,
+        selected_version_url: state.selectedVersionUrl || undefined,
       });
     } catch {
       set({ error: "Failed to save settings" });

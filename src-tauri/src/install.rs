@@ -7,7 +7,6 @@ use sha1::{Digest, Sha1};
 use tauri::{AppHandle, Emitter};
 
 use crate::error::LauncherError;
-use crate::version_json::VersionJson;
 use crate::version_json;
 
 fn hex_encode(data: &[u8]) -> String {

@@ -13,6 +13,7 @@ pub fn offline_uuid(username: &str) -> String {
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct VersionJson {
     pub id: String,
     #[serde(default)]
@@ -116,6 +117,7 @@ pub struct ExtractRules {
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct AssetIndex {
     pub id: String,
     pub url: String,
@@ -124,6 +126,7 @@ pub struct AssetIndex {
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct VersionDownloads {
     #[serde(default)]
     pub client: Option<VersionDownload>,
@@ -132,6 +135,7 @@ pub struct VersionDownloads {
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct VersionDownload {
     pub url: String,
     #[serde(default)]
@@ -141,20 +145,23 @@ pub struct VersionDownload {
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct LoggingConfig {
     #[serde(default)]
     pub client: Option<LoggingConfigEntry>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct LoggingConfigEntry {
     pub file: LoggingFile,
     pub argument: String,
-    #[serde(default)]
+    #[serde(rename = "type")]
     pub type_: Option<String>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct LoggingFile {
     pub id: String,
     pub url: String,
