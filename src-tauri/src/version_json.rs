@@ -44,6 +44,8 @@ pub struct Arguments {
     pub game: Vec<ArgValue>,
     #[serde(default)]
     pub jvm: Vec<ArgValue>,
+    #[serde(default)]
+    pub default_user_jvm: Vec<ArgValue>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
@@ -266,7 +268,11 @@ fn evaluate_rules(rules: &[Rule]) -> bool {
                     .arch
                     .as_deref()
                     .map_or(true, |arch| arch == current_arch());
-                name_match && arch_match
+                let version_match = os
+                    .version
+                    .as_deref()
+                    .map_or(true, |v| is_os_version_match(v));
+                name_match && arch_match && version_match
             }
         };
         if matches_os {
@@ -274,6 +280,79 @@ fn evaluate_rules(rules: &[Rule]) -> bool {
         }
     }
     allowed
+}
+
+fn get_os_version() -> String {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(output) = std::process::Command::new("cmd")
+            .args(&["/C", "ver"])
+            .output()
+        {
+            if output.status.success() {
+                if let Ok(s) = String::from_utf8(output.stdout) {
+                    let trimmed = s.trim();
+                    if let Some(start) = trimmed.find('[') {
+                        if let Some(end) = trimmed[start..].find(']') {
+                            return trimmed[start + 1..start + end].to_string();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(output) = std::process::Command::new("uname").arg("-r").output() {
+        if output.status.success() {
+            if let Ok(s) = String::from_utf8(output.stdout) {
+                return s.trim().to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+fn is_os_version_match(rule_version: &str) -> bool {
+    let version = get_os_version();
+    if version.is_empty() {
+        return true;
+    }
+
+    if let Some(rest) = rule_version.strip_prefix(">=") {
+        return compare_versions(&version, rest) != std::cmp::Ordering::Less;
+    }
+    if let Some(rest) = rule_version.strip_prefix('>') {
+        return compare_versions(&version, rest) == std::cmp::Ordering::Greater;
+    }
+    if let Some(rest) = rule_version.strip_prefix("<=") {
+        return compare_versions(&version, rest) != std::cmp::Ordering::Greater;
+    }
+    if let Some(rest) = rule_version.strip_prefix('<') {
+        return compare_versions(&version, rest) == std::cmp::Ordering::Less;
+    }
+    if let Some(rest) = rule_version.strip_prefix('=') {
+        return version == rest;
+    }
+
+    version == rule_version
+}
+
+fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
+    let a_parts: Vec<u64> = a
+        .split('.')
+        .filter_map(|s| s.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().ok())
+        .collect();
+    let b_parts: Vec<u64> = b
+        .split('.')
+        .filter_map(|s| s.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().ok())
+        .collect();
+
+    for (a_part, b_part) in a_parts.iter().zip(b_parts.iter()) {
+        match a_part.cmp(b_part) {
+            std::cmp::Ordering::Equal => continue,
+            other => return other,
+        }
+    }
+    a_parts.len().cmp(&b_parts.len())
 }
 
 pub fn is_library_allowed(lib: &Library) -> bool {
@@ -323,14 +402,16 @@ pub fn get_full_classpath(
 pub fn get_jvm_arguments(version: &VersionJson) -> Vec<String> {
     let mut args = Vec::new();
     if let Some(arguments) = &version.arguments {
-        for arg in &arguments.jvm {
-            match arg {
-                ArgValue::String(s) => args.push(s.clone()),
-                ArgValue::Object { rules, value } => {
-                    if is_arg_allowed(rules.as_ref()) {
-                        match value {
-                            ArgValueValue::String(s) => args.push(s.clone()),
-                            ArgValueValue::Array(arr) => args.extend(arr.clone()),
+        for source in [&arguments.jvm, &arguments.default_user_jvm] {
+            for arg in source {
+                match arg {
+                    ArgValue::String(s) => args.push(s.clone()),
+                    ArgValue::Object { rules, value } => {
+                        if is_arg_allowed(rules.as_ref()) {
+                            match value {
+                                ArgValueValue::String(s) => args.push(s.clone()),
+                                ArgValueValue::Array(arr) => args.extend(arr.clone()),
+                            }
                         }
                     }
                 }
