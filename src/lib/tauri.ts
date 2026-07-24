@@ -58,6 +58,10 @@ export async function detectSystemLanguage(): Promise<string> {
   return invoke("detect_system_language");
 }
 
+export async function checkPathExists(path: string): Promise<boolean> {
+  return invoke("check_path_exists", { path });
+}
+
 export async function pickFile(): Promise<string | null> {
   return invoke("pick_file");
 }

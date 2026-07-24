@@ -21,6 +21,11 @@ pub fn pick_directory() -> Result<Option<String>, LauncherError> {
 }
 
 #[tauri::command]
+pub fn check_path_exists(path: String) -> bool {
+    std::path::Path::new(&path).exists()
+}
+
+#[tauri::command]
 pub async fn detect_java() -> Result<String, LauncherError> {
     java::detect_java()
 }

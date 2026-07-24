@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { useLauncherStore } from "@/store/launcher-store";
 import { DebugPanel } from "@/components/layout/DebugPanel";
 import { useTranslation } from "react-i18next";
+import { useSettings } from "@/hooks/use-settings";
 
 export function Layout() {
+  useSettings();
   const { t } = useTranslation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem("sidebarCollapsed") === "true"

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLauncherStore } from "@/store/launcher-store";
+import { checkPathExists } from "@/lib/tauri";
 
 export function useSettings() {
   const loadSettings = useLauncherStore((s) => s.loadSettings);
@@ -14,17 +15,43 @@ export function useSettings() {
   const loaded = useLauncherStore((s) => s._loaded);
   const detectJava = useLauncherStore((s) => s.detectJava);
   const detectGameDir = useLauncherStore((s) => s.detectGameDir);
+  const setJavaPath = useLauncherStore((s) => s.setJavaPath);
+  const setGameDir = useLauncherStore((s) => s.setGameDir);
   const firstSave = useRef(true);
+  const validating = useRef(false);
 
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
 
   useEffect(() => {
-    if (!loaded) return;
-    if (!javaPath) detectJava();
-    if (!gameDir) detectGameDir();
-  }, [loaded, javaPath, gameDir, detectJava, detectGameDir]);
+    if (!loaded || validating.current) return;
+    validating.current = true;
+
+    (async () => {
+      if (javaPath) {
+        const exists = await checkPathExists(javaPath);
+        if (!exists) {
+          setJavaPath("");
+          await detectJava();
+        }
+      } else {
+        await detectJava();
+      }
+
+      if (gameDir) {
+        const exists = await checkPathExists(gameDir);
+        if (!exists) {
+          setGameDir("");
+          await detectGameDir();
+        }
+      } else {
+        await detectGameDir();
+      }
+
+      validating.current = false;
+    })();
+  }, [loaded, javaPath, gameDir, detectJava, detectGameDir, setJavaPath, setGameDir]);
 
   useEffect(() => {
     if (!loaded) return;
