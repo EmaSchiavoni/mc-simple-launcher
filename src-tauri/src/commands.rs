@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
 use crate::error::LauncherError;
-use crate::{game_dir, install, java, launch, manifest, process, settings, version_json};
+use crate::{game_dir, install, java, launch, process, settings, version_json};
 
 #[tauri::command]
 pub fn pick_file() -> Result<Option<String>, LauncherError> {
@@ -58,12 +58,6 @@ pub async fn detect_system_language() -> Result<String, LauncherError> {
     } else {
         Ok("en".to_string())
     }
-}
-
-#[tauri::command]
-pub async fn fetch_versions() -> Result<Vec<manifest::VersionEntry>, LauncherError> {
-    let manifest = manifest::fetch_manifest().await?;
-    Ok(manifest.versions)
 }
 
 #[tauri::command]

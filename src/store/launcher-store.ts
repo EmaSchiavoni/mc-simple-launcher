@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { VersionEntry, VersionJson, LaunchResult } from "@/lib/tauri";
 import * as tauri from "@/lib/tauri";
 import i18n from "@/lib/i18n";
+import { startListening } from "@/lib/listen-backend-event";
 
 export interface InstalledVersion {
   id: string;
@@ -21,7 +22,7 @@ interface LauncherStore {
   selectedVersionUrl: string | null;
   installedVersions: InstalledVersion[];
   availableVersions: VersionEntry[];
-  isInstalling: boolean;
+  versionInInstallation: string | null;
   installProgress: string;
   isLaunching: boolean;
   error: string | null;
@@ -51,7 +52,7 @@ interface LauncherStore {
   fetchAvailableVersions: () => Promise<void>;
   fetchVersionDetails: (url: string) => Promise<VersionJson>;
   fetchRecommendedMemory: () => Promise<void>;
-  installVersion: (url: string) => Promise<void>;
+  installVersion: (v: string, url: string) => Promise<void>;
   launch: () => Promise<void>;
   loadSettings: () => Promise<void>;
   saveSettings: () => Promise<void>;
@@ -71,7 +72,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   selectedVersionUrl: null,
   installedVersions: [],
   availableVersions: [],
-  isInstalling: false,
+  versionInInstallation: null,
   installProgress: "",
   isLaunching: false,
   error: null,
@@ -112,7 +113,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   // DEBUG: remove after launch issues are fixed
   pushDebugLog: (msg) => {
     const time = new Date().toLocaleTimeString();
-    set((s) => ({ debugLogEntries: [...s.debugLogEntries, `[${time}] ${msg}`] }));
+    const text = typeof msg === "object" ? JSON.stringify(msg) : String(msg);
+    set((s) => ({ debugLogEntries: [...s.debugLogEntries, `[${time}] ${text}`] }));
   },
   clearDebugLog: () => set({ debugLogEntries: [], lastCommand: null, lastLaunchResult: null }),
 
@@ -154,11 +156,17 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   fetchAvailableVersions: async () => {
     try {
-      const versions = await tauri.fetchVersions();
+      console.log("[store] fetchAvailableVersions: calling fetchManifest()...");
+      const versions = await tauri.fetchManifest();
+      console.log(`[store] fetchAvailableVersions: received ${versions.length} entries`);
       set({ availableVersions: versions, error: null });
       get().pushDebugLog(`Available versions fetched: ${versions.length} entries`);
-    } catch {
-      set({ error: "Failed to fetch available versions" });
+    } catch (err) {
+      const errText = typeof err === "object" ? JSON.stringify(err) : String(err);
+      const msg = `Failed to fetch available versions`;
+      console.error("[store] fetchAvailableVersions error:", err);
+      get().pushDebugLog(`fetchAvailableVersions error: ${errText}`);
+      set({ error: msg });
     }
   },
 
@@ -188,20 +196,29 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     }
   },
 
-  installVersion: async (url) => {
+  installVersion: async (v, url) => {
     const { gameDir } = get();
     if (!gameDir) return;
-    set({ isInstalling: true, installProgress: "" });
+    set({ versionInInstallation: v, installProgress: "" });
     get().pushDebugLog(`Starting installation from URL: ${url}`);
+    
+    const stopListening = await startListening("install-progress", (e: {payload: {message: string, percent: number}}) => {
+      set({ installProgress: `${Math.trunc(e.payload.percent)}%` });
+      get().pushDebugLog(`${Math.trunc(e.payload.percent)}% ${e.payload.message}`);
+    })
+
     try {
       await tauri.installVersion(url, gameDir);
-      set({ isInstalling: false, installProgress: "" });
       get().pushDebugLog("Installation complete");
       await get().refreshInstalledVersions();
+      set({ selectedVersion: v, selectedVersionUrl: url });
     } catch {
       const msg = "Failed to install version";
-      set({ isInstalling: false, installProgress: "", error: msg });
+      set({ error: msg });
       get().pushDebugLog(msg);
+    } finally {
+      set({ versionInInstallation: null, installProgress: "" });
+      stopListening?.();
     }
   },
 

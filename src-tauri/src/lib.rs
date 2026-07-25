@@ -4,7 +4,6 @@ pub mod game_dir;
 pub mod install;
 pub mod java;
 pub mod launch;
-pub mod manifest;
 pub mod process;
 pub mod settings;
 pub mod version_json;
@@ -20,7 +19,6 @@ pub fn run() {
             commands::pick_file,
             commands::pick_directory,
             commands::detect_system_language,
-            commands::fetch_versions,
             commands::get_version_details,
             commands::install_version,
             commands::load_local_version_json,

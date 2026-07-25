@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Package, PackagePlus } from "lucide-react";
+import { Package, PackagePlus, Loader2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -20,6 +20,8 @@ export function VersionCard() {
   const setSelectedVersion = useLauncherStore((s) => s.setSelectedVersion);
   const installedVersions = useLauncherStore((s) => s.installedVersions);
   const availableVersions = useLauncherStore((s) => s.availableVersions);
+  const versionInInstallation = useLauncherStore((s) => s.versionInInstallation);
+  const installProgress = useLauncherStore((s) => s.installProgress);
   const availableVersionMap = useMemo(
     () => new Map(availableVersions.map((v) => [v.id, v.url])),
     [availableVersions],
@@ -72,8 +74,10 @@ export function VersionCard() {
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => setIsModalOpen(true)} className="flex-1">
-            <PackagePlus className="h-4 w-4" />
-            {t("card.version.install")}
+            {versionInInstallation ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}
+            {versionInInstallation
+              ? t("card.version.installingVersion", { id: versionInInstallation, progress: installProgress })
+              : t("card.version.install")}
           </Button>
         </div>
       </CardContent>

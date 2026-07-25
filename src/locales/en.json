@@ -28,7 +28,8 @@
       "placeholder": "Version selection coming soon.",
       "install": "Install new version",
       "selectPlaceholder": "Select a version...",
-      "noVersions": "No versions installed"
+      "noVersions": "No versions installed",
+      "installingVersion": "Installing v. {{id}} - {{progress}}"
     },
     "modal": {
       "install": {
@@ -39,7 +40,10 @@
         "snapshot": "Snapshot",
         "oldBeta": "Old Beta",
         "oldAlpha": "Old Alpha",
-        "loading": "Loading versions..."
+        "showSnapshots": "Show snapshots",
+        "failed": "Failed to load versions",
+        "loading": "Loading versions...",
+        "retry": "Retry"
       }
     },
     "profile": {

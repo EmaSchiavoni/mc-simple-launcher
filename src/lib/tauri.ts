@@ -1,5 +1,22 @@
 import { invoke } from "@tauri-apps/api/core";
 
+const MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
+
+export async function fetchManifest(): Promise<VersionEntry[]> {
+  const resp = await fetch(MANIFEST_URL);
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch manifest: ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.versions.map((v: Record<string, string>) => ({
+    id: v.id,
+    version_type: v.type,
+    url: v.url,
+    time: v.time,
+    release_time: v.release_time,
+  }));
+}
+
 export async function detectJava(): Promise<string> {
   return invoke("detect_java");
 }
@@ -10,10 +27,6 @@ export async function detectGameDir(): Promise<string> {
 
 export async function openGameDir(path: string): Promise<void> {
   return invoke("open_game_dir", { path });
-}
-
-export async function fetchVersions(): Promise<VersionEntry[]> {
-  return invoke("fetch_versions");
 }
 
 export async function getVersionDetails(url: string): Promise<VersionJson> {
