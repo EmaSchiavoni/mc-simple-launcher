@@ -57,7 +57,6 @@ export async function launchGame(config: LaunchConfig): Promise<LaunchResult> {
   return invoke("launch_game", { config });
 }
 
-// DEBUG: remove after launch issues are fixed
 export async function debugBuildCommand(config: LaunchConfig): Promise<string> {
   return invoke("debug_build_command", { config });
 }
@@ -96,6 +95,38 @@ export async function pickFile(): Promise<string | null> {
 
 export async function pickDirectory(): Promise<string | null> {
   return invoke("pick_directory");
+}
+
+// --- Profile commands ---
+
+export interface Profile {
+  id: string;
+  name: string;
+}
+
+export interface ProfilesManifest {
+  active_profile_id: string;
+  profiles: Record<string, Profile>;
+}
+
+export async function loadProfiles(): Promise<ProfilesManifest> {
+  return invoke("load_profiles");
+}
+
+export async function createProfile(name: string): Promise<Profile> {
+  return invoke("create_profile", { name });
+}
+
+export async function renameProfile(id: string, name: string): Promise<void> {
+  return invoke("rename_profile", { id, name });
+}
+
+export async function deleteProfile(id: string): Promise<void> {
+  return invoke("delete_profile", { id });
+}
+
+export async function switchProfile(id: string): Promise<LauncherSettings> {
+  return invoke("switch_profile", { id });
 }
 
 export interface VersionEntry {

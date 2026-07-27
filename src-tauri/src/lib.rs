@@ -5,6 +5,7 @@ pub mod install;
 pub mod java;
 pub mod launch;
 pub mod process;
+pub mod profiles;
 pub mod settings;
 pub mod version_json;
 pub mod windows;
@@ -40,6 +41,11 @@ pub fn run() {
             commands::debug_build_command,
             commands::check_path_exists,
             commands::get_recommended_memory,
+            commands::load_profiles,
+            commands::create_profile,
+            commands::rename_profile,
+            commands::delete_profile,
+            commands::switch_profile,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

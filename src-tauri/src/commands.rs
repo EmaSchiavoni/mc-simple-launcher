@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
 use crate::error::LauncherError;
-use crate::{game_dir, install, java, launch, process, settings, version_json, windows};
+use crate::{game_dir, install, java, launch, process, profiles, settings, version_json, windows};
 
 #[tauri::command]
 pub fn pick_file() -> Result<Option<String>, LauncherError> {
@@ -93,12 +93,12 @@ pub async fn get_installed_versions(game_dir: String) -> Result<Vec<String>, Lau
 
 #[tauri::command]
 pub async fn save_settings(settings: settings::LauncherSettings, app_handle: AppHandle) -> Result<(), LauncherError> {
-    settings::save_settings(&settings, &app_handle)
+    profiles::save_to_active_profile(&settings, &app_handle)
 }
 
 #[tauri::command]
 pub async fn load_settings(app_handle: AppHandle) -> Result<settings::LauncherSettings, LauncherError> {
-    settings::load_settings(&app_handle)
+    profiles::load_active_settings(&app_handle)
 }
 
 #[tauri::command]
@@ -107,7 +107,6 @@ pub async fn launch_game(config: launch::LaunchConfig) -> Result<process::Launch
     process::launch_with_output(&config.java_path, &args)
 }
 
-// DEBUG: remove after launch issues are fixed
 #[tauri::command]
 pub async fn debug_build_command(config: launch::LaunchConfig) -> Result<String, LauncherError> {
     let args = launch::build_launch_command(&config)?;
@@ -151,4 +150,33 @@ pub async fn get_recommended_memory() -> Result<RecommendedMemory, LauncherError
     let (min_memory, max_memory) = calculate_recommended_memory();
     println!("[get_recommended_memory] Returning {}M min, {}M max", min_memory, max_memory);
     Ok(RecommendedMemory { min_memory, max_memory })
+}
+
+// --- Profile commands ---
+
+pub type ProfilesManifest = profiles::ProfilesManifest;
+
+#[tauri::command]
+pub async fn load_profiles(app_handle: AppHandle) -> Result<ProfilesManifest, LauncherError> {
+    profiles::load_profiles(&app_handle)
+}
+
+#[tauri::command]
+pub async fn create_profile(name: String, app_handle: AppHandle) -> Result<profiles::Profile, LauncherError> {
+    profiles::create_profile(name, &app_handle)
+}
+
+#[tauri::command]
+pub async fn rename_profile(id: String, name: String, app_handle: AppHandle) -> Result<(), LauncherError> {
+    profiles::rename_profile(id, name, &app_handle)
+}
+
+#[tauri::command]
+pub async fn delete_profile(id: String, app_handle: AppHandle) -> Result<(), LauncherError> {
+    profiles::delete_profile(id, &app_handle)
+}
+
+#[tauri::command]
+pub async fn switch_profile(id: String, app_handle: AppHandle) -> Result<settings::LauncherSettings, LauncherError> {
+    profiles::switch_profile(id, &app_handle)
 }

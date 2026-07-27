@@ -49,7 +49,15 @@
     "profile": {
       "title": "Profile",
       "placeholder": "Profile settings coming soon.",
-      "usernamePlaceholder": "Enter your username"
+      "usernamePlaceholder": "Enter your username",
+      "currentProfile": "Current profile",
+      "selectProfile": "Select profile...",
+      "rename": "Rename",
+      "create": "New profile",
+      "delete": "Delete profile",
+      "profileNamePlaceholder": "Profile name",
+      "confirmDeleteTitle": "Delete profile",
+      "confirmDeleteDescription": "Are you sure you want to delete profile \"{{name}}\"? This action cannot be undone."
     },
     "memory": {
       "title": "Memory",

@@ -3,6 +3,14 @@ import { Binary, Folder, Package, User, Gauge, Play, Heart, PanelLeftClose, Pane
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useLauncherStore } from "@/store/launcher-store";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -20,6 +28,11 @@ const navItems = [
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { t } = useTranslation();
+  const profiles = useLauncherStore((s) => s.profiles);
+  const activeProfileId = useLauncherStore((s) => s.activeProfileId);
+  const switchProfile = useLauncherStore((s) => s.switchProfile);
+
+  const activeProfile = profiles.find((p) => p.id === activeProfileId);
 
   return (
     <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col border-r bg-sidebar text-sidebar-foreground transition-all duration-300 ${collapsed ? 'w-16' : 'w-64'}`}>
@@ -35,6 +48,36 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </div>
 
       <Separator />
+
+      {profiles.length > 0 && (
+        <div className="px-2 py-3">
+          {collapsed ? (
+            <div className="flex justify-center" title={activeProfile?.name}>
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-muted text-sm font-semibold">
+                {activeProfile?.name?.charAt(0).toUpperCase() || "?"}
+              </div>
+            </div>
+          ) : (
+            <Select
+              value={activeProfileId}
+              onValueChange={(id) => switchProfile(id)}
+            >
+              <SelectTrigger className="w-full bg-sidebar text-sidebar-foreground border-sidebar-foreground/20">
+                <SelectValue placeholder={t("card.profile.selectProfile")} />
+              </SelectTrigger>
+              <SelectContent>
+                {profiles.map((profile) => (
+                  <SelectItem key={profile.id} value={profile.id}>
+                    {profile.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      )}
+
+      {profiles.length > 0 && <Separator />}
 
       <nav className="flex-1 space-y-1 px-2 py-4">
         {navItems.map((item) => (

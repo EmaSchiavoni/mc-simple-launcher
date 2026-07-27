@@ -49,7 +49,15 @@
     "profile": {
       "title": "Perfil",
       "placeholder": "Configuración de perfil próximamente.",
-      "usernamePlaceholder": "Ingresa tu nombre de usuario"
+      "usernamePlaceholder": "Ingresa tu nombre de usuario",
+      "currentProfile": "Perfil actual",
+      "selectProfile": "Seleccionar perfil...",
+      "rename": "Renombrar",
+      "create": "Nuevo perfil",
+      "delete": "Eliminar perfil",
+      "profileNamePlaceholder": "Nombre del perfil",
+      "confirmDeleteTitle": "Eliminar perfil",
+      "confirmDeleteDescription": "¿Estás seguro de que deseas eliminar el perfil \"{{name}}\"? Esta acción no se puede deshacer."
     },
     "memory": {
       "title": "Memoria",

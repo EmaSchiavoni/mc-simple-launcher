@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { VersionEntry, VersionJson, LaunchResult } from "@/lib/tauri";
+import type { VersionEntry, VersionJson, LaunchResult, Profile } from "@/lib/tauri";
 import * as tauri from "@/lib/tauri";
 import i18n from "@/lib/i18n";
 import { startListening } from "@/lib/listen-backend-event";
@@ -33,10 +33,13 @@ interface LauncherStore {
   error: string | null;
   _loaded: boolean;
   versionDetails: Record<string, VersionJson>;
-  // DEBUG: debug log entries — remove after launch issues are fixed
   debugLogEntries: string[];
   lastCommand: string | null;
   lastLaunchResult: LaunchResult | null;
+
+  // --- Profile state ---
+  profiles: Profile[];
+  activeProfileId: string;
 
   setJavaPath: (path: string) => void;
   setGameDir: (path: string) => void;
@@ -47,7 +50,6 @@ interface LauncherStore {
   setTheme: (theme: "light" | "dark" | "system") => void;
   setLanguage: (lang: string) => void;
   setError: (error: string | null) => void;
-  // DEBUG: remove after launch issues are fixed
   pushDebugLog: (msg: string) => void;
   clearDebugLog: () => void;
 
@@ -61,6 +63,13 @@ interface LauncherStore {
   launch: () => Promise<void>;
   loadSettings: () => Promise<void>;
   saveSettings: () => Promise<void>;
+
+  // --- Profile actions ---
+  switchProfile: (id: string) => Promise<void>;
+  createProfile: (name: string) => Promise<void>;
+  renameProfile: (id: string, name: string) => Promise<void>;
+  deleteProfile: (id: string) => Promise<void>;
+  refreshProfiles: () => Promise<void>;
 }
 
 export const useLauncherStore = create<LauncherStore>((set, get) => ({
@@ -83,10 +92,11 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   error: null,
   _loaded: false,
   versionDetails: {},
-  // DEBUG: remove after launch issues are fixed
   debugLogEntries: [],
   lastCommand: null,
   lastLaunchResult: null,
+  profiles: [],
+  activeProfileId: "",
 
   setJavaPath: (path) => {
     set({ javaPath: path });
@@ -118,7 +128,6 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     set({ error });
     if (error) playError();
   },
-  // DEBUG: remove after launch issues are fixed
   pushDebugLog: (msg) => {
     const time = new Date().toLocaleTimeString();
     const text = typeof msg === "object" ? JSON.stringify(msg) : String(msg);
@@ -236,7 +245,6 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     }
   },
 
-  // DEBUG: the whole launch action has debug logging added — remove after launch issues are fixed
   launch: async () => {
     const state = get();
     const missing: string[] = [];
@@ -276,7 +284,6 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         max_memory: maxMem,
       };
 
-      // DEBUG: build the command string for display
       try {
         const cmd = await tauri.debugBuildCommand(config);
         set({ lastCommand: cmd });
@@ -336,6 +343,9 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       i18n.changeLanguage(lang);
       get().refreshInstalledVersions();
       initNotifications();
+
+      // Load profiles
+      await get().refreshProfiles();
     } catch (err) {
       const msg = `Failed to load settings: ${errorToString(err)}`;
       set({ error: msg, _loaded: true });
@@ -358,6 +368,107 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     } catch (err) {
       const msg = `Failed to save settings: ${errorToString(err)}`;
       set({ error: msg });
+    }
+  },
+
+  // --- Profile actions ---
+
+  refreshProfiles: async () => {
+    try {
+      const manifest = await tauri.loadProfiles();
+      const profiles = Object.values(manifest.profiles);
+      set({ profiles, activeProfileId: manifest.active_profile_id });
+    } catch (err) {
+      const msg = `Failed to load profiles: ${errorToString(err)}`;
+      get().pushDebugLog(msg);
+    }
+  },
+
+  switchProfile: async (id) => {
+    try {
+      const settings = await tauri.switchProfile(id);
+      set({
+        javaPath: settings.java_path || "",
+        gameDir: settings.game_dir || "",
+        minMemory: settings.min_memory ?? 1024,
+        maxMemory: settings.max_memory ?? 4096,
+        theme: (settings.theme as "light" | "dark" | "system") || "system",
+        username: settings.username || "",
+        selectedVersion: settings.selected_version || null,
+        selectedVersionUrl: settings.selected_version_url || null,
+      });
+      await get().refreshProfiles();
+      if (settings.game_dir) {
+        get().refreshInstalledVersions();
+      }
+      get().pushDebugLog(`Switched to profile: ${id}`);
+    } catch (err) {
+      const msg = `Failed to switch profile: ${errorToString(err)}`;
+      set({ error: msg });
+      get().pushDebugLog(msg);
+    }
+  },
+
+  createProfile: async (name) => {
+    try {
+      const profile = await tauri.createProfile(name);
+      // Settings are already loaded from the new profile (Rust sets it active)
+      const settings = await tauri.loadSettings();
+      set({
+        javaPath: settings.java_path || "",
+        gameDir: settings.game_dir || "",
+        minMemory: settings.min_memory ?? 1024,
+        maxMemory: settings.max_memory ?? 4096,
+        theme: (settings.theme as "light" | "dark" | "system") || "system",
+        username: settings.username || "",
+        selectedVersion: settings.selected_version || null,
+        selectedVersionUrl: settings.selected_version_url || null,
+        activeProfileId: profile.id,
+        profiles: [...get().profiles.filter((p) => p.id !== profile.id), { id: profile.id, name: profile.name }],
+      });
+      get().pushDebugLog(`Created profile: ${name}`);
+    } catch (err) {
+      const msg = `Failed to create profile: ${errorToString(err)}`;
+      set({ error: msg });
+      get().pushDebugLog(msg);
+    }
+  },
+
+  renameProfile: async (id, name) => {
+    try {
+      await tauri.renameProfile(id, name);
+      set({
+        profiles: get().profiles.map((p) => (p.id === id ? { ...p, name } : p)),
+      });
+      get().pushDebugLog(`Renamed profile ${id} to ${name}`);
+    } catch (err) {
+      const msg = `Failed to rename profile: ${errorToString(err)}`;
+      set({ error: msg });
+      get().pushDebugLog(msg);
+    }
+  },
+
+  deleteProfile: async (id) => {
+    try {
+      await tauri.deleteProfile(id);
+      await get().refreshProfiles();
+      // Reload settings in case the active profile changed
+      const settings = await tauri.loadSettings();
+      set({
+        javaPath: settings.java_path || "",
+        gameDir: settings.game_dir || "",
+        minMemory: settings.min_memory ?? 1024,
+        maxMemory: settings.max_memory ?? 4096,
+        theme: (settings.theme as "light" | "dark" | "system") || "system",
+        username: settings.username || "",
+        selectedVersion: settings.selected_version || null,
+        selectedVersionUrl: settings.selected_version_url || null,
+      });
+      get().pushDebugLog(`Deleted profile: ${id}`);
+    } catch (err) {
+      const msg = `Failed to delete profile: ${errorToString(err)}`;
+      set({ error: msg });
+      get().pushDebugLog(msg);
     }
   },
 }));
