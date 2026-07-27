@@ -3,6 +3,11 @@ import type { VersionEntry, VersionJson, LaunchResult } from "@/lib/tauri";
 import * as tauri from "@/lib/tauri";
 import i18n from "@/lib/i18n";
 import { startListening } from "@/lib/listen-backend-event";
+import { playError, playNotification } from "@/lib/audio";
+import { errorToString } from "@/lib/utils";
+import { initNotifications, notifyInstallComplete } from "@/lib/notify";
+
+let _debugLogInitialized = false;
 
 export interface InstalledVersion {
   id: string;
@@ -109,7 +114,10 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   },
   setTheme: (theme) => set({ theme }),
   setLanguage: (lang) => set({ language: lang }),
-  setError: (error) => set({ error }),
+  setError: (error) => {
+    set({ error });
+    if (error) playError();
+  },
   // DEBUG: remove after launch issues are fixed
   pushDebugLog: (msg) => {
     const time = new Date().toLocaleTimeString();
@@ -123,8 +131,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       const path = await tauri.detectJava();
       set({ javaPath: path, error: null });
       get().pushDebugLog(`Java detected automatically: ${path}`);
-    } catch {
-      const msg = "Failed to detect Java";
+    } catch (err) {
+      const msg = `Failed to detect Java: ${errorToString(err)}`;
       set({ error: msg });
       get().pushDebugLog(msg);
     }
@@ -135,8 +143,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       const path = await tauri.detectGameDir();
       set({ gameDir: path, error: null });
       get().pushDebugLog(`Game directory detected automatically: ${path}`);
-    } catch {
-      const msg = "Failed to detect game directory";
+    } catch (err) {
+      const msg = `Failed to detect game directory: ${errorToString(err)}`;
       set({ error: msg });
       get().pushDebugLog(msg);
     }
@@ -149,8 +157,10 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       const ids = await tauri.getInstalledVersions(gameDir);
       set({ installedVersions: ids.map((id) => ({ id })) });
       get().pushDebugLog(`Installed versions refreshed: ${ids.length} found`);
-    } catch {
-      set({ error: "Failed to refresh installed versions" });
+    } catch (err) {
+      const msg = `Failed to refresh installed versions: ${errorToString(err)}`;
+      set({ error: msg });
+      get().pushDebugLog(msg);
     }
   },
 
@@ -162,8 +172,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       set({ availableVersions: versions, error: null });
       get().pushDebugLog(`Available versions fetched: ${versions.length} entries`);
     } catch (err) {
-      const errText = typeof err === "object" ? JSON.stringify(err) : String(err);
-      const msg = `Failed to fetch available versions`;
+      const errText = errorToString(err);
+      const msg = `Failed to fetch available versions: ${errText}`;
       console.error("[store] fetchAvailableVersions error:", err);
       get().pushDebugLog(`fetchAvailableVersions error: ${errText}`);
       set({ error: msg });
@@ -192,7 +202,9 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       get().pushDebugLog(`System recommended memory: ${mem.min_memory}M (min), ${mem.max_memory}M (max)`);
     } catch (err) {
       set({ recommendedMinMemory: 0, recommendedMaxMemory: 0 });
-      get().pushDebugLog(`Failed to get recommended memory: ${err}`);
+      const msg = `Failed to get recommended memory: ${errorToString(err)}`;
+      get().pushDebugLog(msg);
+      set({ error: msg });
     }
   },
 
@@ -212,8 +224,10 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       get().pushDebugLog("Installation complete");
       await get().refreshInstalledVersions();
       set({ selectedVersion: v, selectedVersionUrl: url });
-    } catch {
-      const msg = "Failed to install version";
+      playNotification();
+      notifyInstallComplete(v);
+    } catch (err) {
+      const msg = `Failed to install version: ${errorToString(err)}`;
       set({ error: msg });
       get().pushDebugLog(msg);
     } finally {
@@ -268,7 +282,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         set({ lastCommand: cmd });
         get().pushDebugLog(`Launch command: ${cmd}`);
       } catch (e) {
-        get().pushDebugLog(`Failed to build command for preview: ${e}`);
+        get().pushDebugLog(`Failed to build command for preview: ${errorToString(e)}`);
       }
 
       get().pushDebugLog("Invoking launch_game...");
@@ -278,7 +292,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       if (result.stderr) get().pushDebugLog(`stderr: ${result.stderr}`);
       set({ isLaunching: false, lastLaunchResult: result });
     } catch (err) {
-      const errMsg = String(err);
+      const errMsg = errorToString(err);
       set({ isLaunching: false, error: errMsg });
       get().pushDebugLog(`ERROR: ${errMsg}`);
     }
@@ -302,14 +316,29 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       }
       set({ ...(updates as Partial<LauncherStore>), _loaded: true });
 
+      if (!_debugLogInitialized) {
+        _debugLogInitialized = true;
+        await startListening("debug-log", (e: { payload: { message: string } }) => {
+          get().pushDebugLog(e.payload.message);
+        });
+        try {
+          await tauri.setupShortcut();
+          get().pushDebugLog("[shortcut] setup_shortcut completed");
+        } catch (err) {
+          get().pushDebugLog(`[shortcut] setup_shortcut error: ${errorToString(err)}`);
+        }
+      }
+
       get().fetchRecommendedMemory();
 
       const lang = await tauri.detectSystemLanguage();
       set({ language: lang });
       i18n.changeLanguage(lang);
       get().refreshInstalledVersions();
-    } catch {
-      set({ error: "Failed to load settings", _loaded: true });
+      initNotifications();
+    } catch (err) {
+      const msg = `Failed to load settings: ${errorToString(err)}`;
+      set({ error: msg, _loaded: true });
     }
   },
 
@@ -326,8 +355,9 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         selected_version: state.selectedVersion || undefined,
         selected_version_url: state.selectedVersionUrl || undefined,
       });
-    } catch {
-      set({ error: "Failed to save settings" });
+    } catch (err) {
+      const msg = `Failed to save settings: ${errorToString(err)}`;
+      set({ error: msg });
     }
   },
 }));

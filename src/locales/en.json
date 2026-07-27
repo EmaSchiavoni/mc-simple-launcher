@@ -84,6 +84,8 @@
     "noGameDir": "Game directory not set",
     "noVersion": "No version selected",
     "installing": "Installing...",
-    "launching": "Launching..."
+    "launching": "Launching...",
+    "installComplete": "Installation complete",
+    "launchError": "Launch failed"
   }
 }

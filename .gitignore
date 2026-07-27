@@ -7,6 +7,7 @@ dist/
 # Rust
 src-tauri/target/
 src-tauri/logs/
+*.tgz
 
 # IDE
 .vscode/

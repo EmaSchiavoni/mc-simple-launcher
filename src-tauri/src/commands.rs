@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
 use crate::error::LauncherError;
-use crate::{game_dir, install, java, launch, process, settings, version_json};
+use crate::{game_dir, install, java, launch, process, settings, version_json, windows};
 
 #[tauri::command]
 pub fn pick_file() -> Result<Option<String>, LauncherError> {
@@ -46,6 +46,12 @@ pub async fn open_url(url: String) -> Result<(), LauncherError> {
     open::that_detached(&url)
         .map_err(|e| LauncherError::LaunchFailed(e.to_string()))?;
     Ok(())
+}
+
+#[tauri::command]
+pub fn setup_shortcut(app_handle: AppHandle) {
+    windows::set_app_user_model_id(&app_handle);
+    windows::ensure_start_menu_shortcut(&app_handle);
 }
 
 #[tauri::command]

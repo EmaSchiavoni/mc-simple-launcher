@@ -84,6 +84,8 @@
     "noGameDir": "Directorio del juego no establecido",
     "noVersion": "Ninguna versión seleccionada",
     "installing": "Instalando...",
-    "launching": "Iniciando..."
+    "launching": "Iniciando...",
+    "installComplete": "Instalación completada",
+    "launchError": "Error al iniciar"
   }
 }
