@@ -8,8 +8,6 @@ pub mod process;
 pub mod profiles;
 pub mod settings;
 pub mod version_json;
-pub mod windows;
-
 pub fn run() {
     std::panic::set_hook(Box::new(|info| {
         let msg = format!("PANIC: {}", info);
@@ -23,7 +21,6 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
-            commands::setup_shortcut,
             commands::detect_java,
             commands::detect_game_dir,
             commands::open_game_dir,

@@ -346,12 +346,6 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         await startListening("debug-log", (e: { payload: { message: string } }) => {
           get().pushDebugLog(e.payload.message);
         });
-        try {
-          await tauri.setupShortcut();
-          get().pushDebugLog("[shortcut] setup_shortcut completed");
-        } catch (err) {
-          get().pushDebugLog(`[shortcut] setup_shortcut error: ${errorToString(err)}`);
-        }
       }
 
       get().fetchRecommendedMemory();

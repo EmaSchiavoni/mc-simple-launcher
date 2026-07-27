@@ -69,10 +69,6 @@ export async function loadSettings(): Promise<LauncherSettings> {
   return invoke("load_settings");
 }
 
-export async function setupShortcut(): Promise<void> {
-  return invoke("setup_shortcut");
-}
-
 export async function openUrl(url: string): Promise<void> {
   return invoke("open_url", { url });
 }

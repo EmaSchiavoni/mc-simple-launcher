@@ -27,13 +27,3 @@ sys-locale = "0.3"
 open = "5"
 rfd = "0.15"
 sysinfo = "0.33"
-[target.'cfg(windows)'.dependencies]
-windows = { version = "0.59", features = [
-    "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage",
-    "Win32_System_Variant",
-    "Win32_Storage_FileSystem",
-    "Win32_Storage_EnhancedStorage",
-    "Win32_UI_Shell",
-    "Win32_UI_Shell_PropertiesSystem",
-] }
