@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { User, Plus, Pencil, Trash2 } from "lucide-react";
+import { User, Pencil, Trash2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +23,8 @@ export function ProfileCard() {
   const renameProfile = useLauncherStore((s) => s.renameProfile);
   const createProfile = useLauncherStore((s) => s.createProfile);
   const deleteProfile = useLauncherStore((s) => s.deleteProfile);
+  const createProfilePending = useLauncherStore((s) => s.createProfilePending);
+  const setCreateProfilePending = useLauncherStore((s) => s.setCreateProfilePending);
 
   const activeProfile = profiles.find((p) => p.id === activeProfileId);
 
@@ -45,8 +46,19 @@ export function ProfileCard() {
       createProfile(createValue.trim());
       setCreateOpen(false);
       setCreateValue("");
+      setTimeout(() => {
+        document.getElementById("settings")?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
     }
   };
+
+  useEffect(() => {
+    if (createProfilePending) {
+      setCreateValue("");
+      setCreateOpen(true);
+      setCreateProfilePending(false);
+    }
+  }, [createProfilePending, setCreateProfilePending]);
 
   const handleDelete = () => {
     if (activeProfileId) {
@@ -65,62 +77,52 @@ export function ProfileCard() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Current profile info */}
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div className="flex flex-col">
-              <span className="text-xs text-muted-foreground">{t("card.profile.currentProfile")}</span>
-              <span className="text-sm font-medium">{activeProfile?.name || "—"}</span>
-            </div>
-            <div className="flex gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => {
-                  setRenameValue(activeProfile?.name || "");
-                  setRenameOpen(true);
-                }}
-                title={t("card.profile.rename")}
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-              {profiles.length > 1 && (
+          <div className="flex flex-col md:flex-row md:gap-4">
+            {/* Current profile info */}
+            <div className="flex-1 flex items-center justify-between rounded-md border p-3">
+              <div className="flex flex-col">
+                <span className="text-xs text-muted-foreground">{t("card.profile.currentProfile")}</span>
+                <span className="text-sm font-medium">{activeProfile?.name || "—"}</span>
+              </div>
+              <div className="flex gap-1 shrink-0">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive"
-                  onClick={() => setDeleteOpen(true)}
-                  title={t("card.profile.delete")}
+                  className="h-8 w-8"
+                  onClick={() => {
+                    setRenameValue(activeProfile?.name || "");
+                    setRenameOpen(true);
+                  }}
+                  title={t("card.profile.rename")}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Pencil className="h-4 w-4" />
                 </Button>
-              )}
+                {profiles.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    onClick={() => setDeleteOpen(true)}
+                    title={t("card.profile.delete")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Username */}
+            <div className="flex-1 rounded-md border p-3">
+              <span className="text-xs text-muted-foreground">{t("common.username")}</span>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder={t("card.profile.usernamePlaceholder")}
+                className="border-0 p-0 h-auto shadow-none focus-visible:ring-0 text-sm font-medium"
+              />
             </div>
           </div>
-
-          {/* Username */}
-          <div className="space-y-1">
-            <Label htmlFor="username">{t("common.username")}</Label>
-            <Input
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder={t("card.profile.usernamePlaceholder")}
-            />
-          </div>
-
-          {/* Create new profile */}
-          <Button
-            variant="outline"
-            className="w-full gap-2"
-            onClick={() => {
-              setCreateValue("");
-              setCreateOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            {t("card.profile.create")}
-          </Button>
         </CardContent>
       </Card>
 

@@ -1,6 +1,16 @@
 {
   "app": {
-    "title": "MC Simple Launcher"
+    "title": "MC Simple Launcher",
+    "editProfiles": "Editar Perfiles",
+    "reportBug": "Reportar un Problema"
+  },
+  "reportBug": {
+    "title": "Reportar un Problema",
+    "description": "Elige cómo quieres reportar un problema:",
+    "github": "Reportar en GitHub",
+    "githubDesc": "Abrir un issue en el repositorio de GitHub",
+    "form": "Reportar mediante Formulario",
+    "formDesc": "Llenar un formulario de Google para reportar el problema"
   },
   "nav": {
     "java": "Java",
@@ -29,6 +39,7 @@
       "install": "Instalar nueva versión",
       "selectPlaceholder": "Selecciona una versión...",
       "noVersions": "Ninguna versión instalada",
+      "noVersion": "Sin versión",
       "installingVersion": "Instalando v. {{id}} - {{progress}}"
     },
     "modal": {

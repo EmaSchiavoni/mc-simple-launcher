@@ -1,10 +1,18 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Tiny5";
+  src: url("/src/assets/fonts/Tiny5.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {
   --font-sans: "Geist Sans", "Geist Fallback", sans-serif;
   --font-mono: "Geist Mono", monospace;
+  --font-tiny5: "Tiny5", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -83,3 +91,33 @@ body {
 .card-enter:nth-child(4) { animation-delay: 150ms; }
 .card-enter:nth-child(5) { animation-delay: 200ms; }
 .card-enter:nth-child(6) { animation-delay: 250ms; }
+
+input, button {
+  cursor: pointer;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+html::-webkit-scrollbar {
+  width: 6px;
+}
+
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 3px;
+}
+
+html:hover {
+  scrollbar-color: var(--border) transparent;
+}
+
+html:hover::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+}

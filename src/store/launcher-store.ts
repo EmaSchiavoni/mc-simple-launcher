@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { VersionEntry, VersionJson, LaunchResult, Profile } from "@/lib/tauri";
+import type { VersionEntry, VersionJson, LaunchResult } from "@/lib/tauri";
 import * as tauri from "@/lib/tauri";
 import i18n from "@/lib/i18n";
 import { startListening } from "@/lib/listen-backend-event";
@@ -11,6 +11,12 @@ let _debugLogInitialized = false;
 
 export interface InstalledVersion {
   id: string;
+}
+
+export interface ProfileInfo {
+  id: string;
+  name: string;
+  selectedVersion: string | null;
 }
 
 interface LauncherStore {
@@ -38,8 +44,9 @@ interface LauncherStore {
   lastLaunchResult: LaunchResult | null;
 
   // --- Profile state ---
-  profiles: Profile[];
+  profiles: ProfileInfo[];
   activeProfileId: string;
+  createProfilePending: boolean;
 
   setJavaPath: (path: string) => void;
   setGameDir: (path: string) => void;
@@ -63,6 +70,8 @@ interface LauncherStore {
   launch: () => Promise<void>;
   loadSettings: () => Promise<void>;
   saveSettings: () => Promise<void>;
+
+  setCreateProfilePending: (pending: boolean) => void;
 
   // --- Profile actions ---
   switchProfile: (id: string) => Promise<void>;
@@ -97,6 +106,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   lastLaunchResult: null,
   profiles: [],
   activeProfileId: "",
+  createProfilePending: false,
 
   setJavaPath: (path) => {
     set({ javaPath: path });
@@ -111,7 +121,14 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   },
   setUsername: (name) => set({ username: name }),
   setSelectedVersion: (id, url) => {
-    set({ selectedVersion: id, selectedVersionUrl: url ?? null });
+    const { activeProfileId } = get();
+    set((state) => ({
+      selectedVersion: id,
+      selectedVersionUrl: url ?? null,
+      profiles: state.profiles.map((p) =>
+        p.id === activeProfileId ? { ...p, selectedVersion: id } : p
+      ),
+    }));
     get().pushDebugLog(`Version selected: ${id}`);
   },
   setMinMemory: (mb) => {
@@ -134,6 +151,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     set((s) => ({ debugLogEntries: [...s.debugLogEntries, `[${time}] ${text}`] }));
   },
   clearDebugLog: () => set({ debugLogEntries: [], lastCommand: null, lastLaunchResult: null }),
+  setCreateProfilePending: (pending) => set({ createProfilePending: pending }),
 
   detectJava: async () => {
     try {
@@ -232,7 +250,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       await tauri.installVersion(url, gameDir);
       get().pushDebugLog("Installation complete");
       await get().refreshInstalledVersions();
-      set({ selectedVersion: v, selectedVersionUrl: url });
+      get().setSelectedVersion(v, url);
       playNotification();
       notifyInstallComplete(v);
     } catch (err) {
@@ -376,7 +394,11 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   refreshProfiles: async () => {
     try {
       const manifest = await tauri.loadProfiles();
-      const profiles = Object.values(manifest.profiles);
+      const profiles: ProfileInfo[] = Object.values(manifest.profiles).map((p) => ({
+        id: p.id as string,
+        name: p.name as string,
+        selectedVersion: ((p as unknown as Record<string, unknown>).settings as Record<string, unknown>)?.selected_version as string || null,
+      }));
       set({ profiles, activeProfileId: manifest.active_profile_id });
     } catch (err) {
       const msg = `Failed to load profiles: ${errorToString(err)}`;
@@ -394,8 +416,8 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         maxMemory: settings.max_memory ?? 4096,
         theme: (settings.theme as "light" | "dark" | "system") || "system",
         username: settings.username || "",
-        selectedVersion: settings.selected_version || null,
-        selectedVersionUrl: settings.selected_version_url || null,
+        selectedVersion: settings.selected_version ?? null,
+        selectedVersionUrl: settings.selected_version_url ?? null,
       });
       await get().refreshProfiles();
       if (settings.game_dir) {
@@ -421,10 +443,10 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
         maxMemory: settings.max_memory ?? 4096,
         theme: (settings.theme as "light" | "dark" | "system") || "system",
         username: settings.username || "",
-        selectedVersion: settings.selected_version || null,
-        selectedVersionUrl: settings.selected_version_url || null,
+        selectedVersion: settings.selected_version ?? null,
+        selectedVersionUrl: settings.selected_version_url ?? null,
         activeProfileId: profile.id,
-        profiles: [...get().profiles.filter((p) => p.id !== profile.id), { id: profile.id, name: profile.name }],
+        profiles: [...get().profiles.filter((p) => p.id !== profile.id), { id: profile.id, name: profile.name, selectedVersion: settings.selected_version ?? null }],
       });
       get().pushDebugLog(`Created profile: ${name}`);
     } catch (err) {

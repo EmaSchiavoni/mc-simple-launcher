@@ -53,24 +53,25 @@ export function VersionCard() {
       <CardContent className="space-y-3">
         <div className="flex flex-col gap-2">
           <Select
-            value={selectedVersion || undefined}
-            onValueChange={(id) => setSelectedVersion(id, availableVersionMap.get(id) || null)}
+            value={selectedVersion || "_none"}
+            onValueChange={(id) =>
+              id === "_none"
+                ? setSelectedVersion(null, null)
+                : setSelectedVersion(id, availableVersionMap.get(id) || null)
+            }
           >
             <SelectTrigger className="flex-1">
               <SelectValue placeholder={t("card.version.selectPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
-              {installedVersions.length === 0 ? (
-                <SelectItem value="_none" disabled>
-                  {t("card.version.noVersions")}
+              <SelectItem value="_none">
+                {t("card.version.noVersion")}
+              </SelectItem>
+              {installedVersions.map((v) => (
+                <SelectItem key={v.id} value={v.id}>
+                  {v.id}
                 </SelectItem>
-              ) : (
-                installedVersions.map((v) => (
-                  <SelectItem key={v.id} value={v.id}>
-                    {v.id}
-                  </SelectItem>
-                ))
-              )}
+              ))}
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => setIsModalOpen(true)} className="flex-1">

@@ -1,16 +1,11 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Layout } from "@/components/layout/Layout";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { LauncherPage } from "@/pages/LauncherPage";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<LauncherPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <TooltipProvider>
+      <LauncherPage />
+    </TooltipProvider>
   );
 }
 
