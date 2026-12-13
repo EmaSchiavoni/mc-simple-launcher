@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "0.1.0"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "0.1.0",
+			"CompanyName": "Schiavoni",
+			"FileDescription": "A lightweight, offline-only Minecraft launcher",
+			"LegalCopyright": "(c) 2026, Schiavoni",
+			"ProductName": "MC Simple Launcher",
+			"Comments": "Built with Wails (https://wails.io)"
+		}
+	}
+}

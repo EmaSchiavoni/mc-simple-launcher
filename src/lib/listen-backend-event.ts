@@ -1,6 +1,6 @@
-import { listen } from "@tauri-apps/api/event";
+import { Events } from "@wailsio/runtime";
 
-let listeners: Map<string, {unsubscribe: Function, callbacks: Map<string, Function>}> = new Map();
+let listeners: Map<string, { unsubscribe: () => void; callbacks: Map<string, Function> }> = new Map();
 
 function stopListening(eventId: string, callbackId: string) {
     if (!listeners.has(eventId))
@@ -20,8 +20,10 @@ export async function startListening(eventId: string, callback: Function): Promi
     if (listeners.has(eventId)) {
         listeners.get(eventId)!.callbacks.set(callbackUID, callback);
     } else {
-        const unsubscribe = await listen(eventId, e => {
-            listeners.get(eventId)?.callbacks.forEach(fn => {fn(e)})
+        // Wails delivers the payload as WailsEvent.data. The Tauri listeners
+        // used to receive { payload }, so keep that shape for all callers.
+        const unsubscribe = Events.On(eventId, (event) => {
+            listeners.get(eventId)?.callbacks.forEach(fn => { fn({ payload: event.data }) })
         })
 
         listeners.set(

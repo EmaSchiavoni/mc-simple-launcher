@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useLauncherStore } from "@/store/launcher-store";
-import { openGameDir, pickFile } from "@/lib/tauri";
+import { openGameDir, pickFile } from "@/lib/backend";
 
 export function JavaPathCard() {
   const { t } = useTranslation();

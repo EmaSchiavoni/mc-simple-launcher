@@ -8,7 +8,7 @@ import "./lib/i18n";
 
 async function bootstrap() {
   try {
-    const { detectSystemLanguage } = await import("@/lib/tauri");
+    const { detectSystemLanguage } = await import("@/lib/backend");
     const { default: i18n } = await import("@/lib/i18n");
     const lang = await detectSystemLanguage();
     i18n.changeLanguage(lang);

@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useLauncherStore } from "@/store/launcher-store";
-import { openGameDir, pickDirectory } from "@/lib/tauri";
+import { openGameDir, pickDirectory } from "@/lib/backend";
 
 export function GameDirCard() {
   const { t } = useTranslation();

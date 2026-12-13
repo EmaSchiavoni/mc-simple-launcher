@@ -4,10 +4,15 @@ node_modules/
 dist/
 .vite/
 
-# Rust
-src-tauri/target/
-src-tauri/logs/
-*.tgz
+# Go / Wails
+bin/
+.task/
+*.syso
+*.test
+*.out
+coverage.out
+build/linux/appimage/build/
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 
 # IDE
 .vscode/

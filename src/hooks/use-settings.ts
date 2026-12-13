@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLauncherStore } from "@/store/launcher-store";
-import { checkPathExists } from "@/lib/tauri";
+import { checkPathExists } from "@/lib/backend";
 
 export function useSettings() {
   const loadSettings = useLauncherStore((s) => s.loadSettings);

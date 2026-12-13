@@ -8,7 +8,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { openUrl } from "@/lib/tauri";
+import { openUrl } from "@/lib/backend";
 
 interface ReportBugModalProps {
   open: boolean;

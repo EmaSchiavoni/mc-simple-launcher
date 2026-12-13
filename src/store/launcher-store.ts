@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { VersionEntry, VersionJson, LaunchResult } from "@/lib/tauri";
-import * as tauri from "@/lib/tauri";
+import type { VersionEntry, VersionJson, LaunchResult, Profile } from "@/lib/backend";
+import * as backend from "@/lib/backend";
 import i18n from "@/lib/i18n";
 import { startListening } from "@/lib/listen-backend-event";
 import { playError, playNotification } from "@/lib/audio";
@@ -155,7 +155,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   detectJava: async () => {
     try {
-      const path = await tauri.detectJava();
+      const path = await backend.detectJava();
       set({ javaPath: path, error: null });
       get().pushDebugLog(`Java detected automatically: ${path}`);
     } catch (err) {
@@ -167,7 +167,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   detectGameDir: async () => {
     try {
-      const path = await tauri.detectGameDir();
+      const path = await backend.detectGameDir();
       set({ gameDir: path, error: null });
       get().pushDebugLog(`Game directory detected automatically: ${path}`);
     } catch (err) {
@@ -181,7 +181,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     try {
       const { gameDir } = get();
       if (!gameDir) return;
-      const ids = await tauri.getInstalledVersions(gameDir);
+      const ids = await backend.getInstalledVersions(gameDir);
       set({ installedVersions: ids.map((id) => ({ id })) });
       get().pushDebugLog(`Installed versions refreshed: ${ids.length} found`);
     } catch (err) {
@@ -194,7 +194,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   fetchAvailableVersions: async () => {
     try {
       console.log("[store] fetchAvailableVersions: calling fetchManifest()...");
-      const versions = await tauri.fetchManifest();
+      const versions = await backend.fetchManifest();
       console.log(`[store] fetchAvailableVersions: received ${versions.length} entries`);
       set({ availableVersions: versions, error: null });
       get().pushDebugLog(`Available versions fetched: ${versions.length} entries`);
@@ -212,7 +212,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     if (versionDetails[url]) {
       return versionDetails[url];
     }
-    const details = await tauri.getVersionDetails(url);
+    const details = await backend.getVersionDetails(url);
     set((state) => ({
       versionDetails: { ...state.versionDetails, [url]: details },
     }));
@@ -221,7 +221,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   fetchRecommendedMemory: async () => {
     try {
-      const mem = await tauri.getRecommendedMemory();
+      const mem = await backend.getRecommendedMemory();
       set({
         recommendedMinMemory: mem.min_memory,
         recommendedMaxMemory: mem.max_memory,
@@ -247,7 +247,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     })
 
     try {
-      await tauri.installVersion(url, gameDir);
+      await backend.installVersion(url, gameDir);
       get().pushDebugLog("Installation complete");
       await get().refreshInstalledVersions();
       get().setSelectedVersion(v, url);
@@ -285,7 +285,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
     set({ isLaunching: true, lastCommand: null, lastLaunchResult: null });
     try {
       get().pushDebugLog(`Loading local version JSON for ${selectedVersion}...`);
-      const versionJson = await tauri.loadLocalVersionJson(gameDir, selectedVersion);
+      const versionJson = await backend.loadLocalVersionJson(gameDir, selectedVersion);
 
       get().pushDebugLog("Version details loaded successfully");
 
@@ -303,7 +303,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       };
 
       try {
-        const cmd = await tauri.debugBuildCommand(config);
+        const cmd = await backend.debugBuildCommand(config);
         set({ lastCommand: cmd });
         get().pushDebugLog(`Launch command: ${cmd}`);
       } catch (e) {
@@ -311,7 +311,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
       }
 
       get().pushDebugLog("Invoking launch_game...");
-      const result = await tauri.launchGame(config);
+      const result = await backend.launchGame(config);
       get().pushDebugLog(`Game launched with PID ${result.pid}`);
       if (result.stdout) get().pushDebugLog(`stdout: ${result.stdout}`);
       if (result.stderr) get().pushDebugLog(`stderr: ${result.stderr}`);
@@ -325,7 +325,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   loadSettings: async () => {
     try {
-      const settings = await tauri.loadSettings();
+      const settings = await backend.loadSettings();
       const updates: Record<string, unknown> = {};
       if (settings.java_path) updates.javaPath = settings.java_path;
       if (settings.game_dir) updates.gameDir = settings.game_dir;
@@ -350,7 +350,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
       get().fetchRecommendedMemory();
 
-      const lang = await tauri.detectSystemLanguage();
+      const lang = await backend.detectSystemLanguage();
       set({ language: lang });
       i18n.changeLanguage(lang);
       get().refreshInstalledVersions();
@@ -367,15 +367,15 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
   saveSettings: async () => {
     try {
       const state = get();
-      await tauri.saveSettings({
-        java_path: state.javaPath || undefined,
-        game_dir: state.gameDir || undefined,
+      await backend.saveSettings({
+        java_path: state.javaPath || null,
+        game_dir: state.gameDir || null,
         min_memory: state.minMemory,
         max_memory: state.maxMemory,
         theme: state.theme,
-        username: state.username || undefined,
-        selected_version: state.selectedVersion || undefined,
-        selected_version_url: state.selectedVersionUrl || undefined,
+        username: state.username || null,
+        selected_version: state.selectedVersion || null,
+        selected_version_url: state.selectedVersionUrl || null,
       });
     } catch (err) {
       const msg = `Failed to save settings: ${errorToString(err)}`;
@@ -387,12 +387,14 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   refreshProfiles: async () => {
     try {
-      const manifest = await tauri.loadProfiles();
-      const profiles: ProfileInfo[] = Object.values(manifest.profiles).map((p) => ({
-        id: p.id as string,
-        name: p.name as string,
-        selectedVersion: ((p as unknown as Record<string, unknown>).settings as Record<string, unknown>)?.selected_version as string || null,
-      }));
+      const manifest = await backend.loadProfiles();
+      const profiles: ProfileInfo[] = (Object.values(manifest.profiles ?? {}) as (Profile | undefined)[])
+        .filter((p): p is Profile => p !== undefined)
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          selectedVersion: p.settings.selected_version || null,
+        }));
       set({ profiles, activeProfileId: manifest.active_profile_id });
     } catch (err) {
       const msg = `Failed to load profiles: ${errorToString(err)}`;
@@ -402,7 +404,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   switchProfile: async (id) => {
     try {
-      const settings = await tauri.switchProfile(id);
+      const settings = await backend.switchProfile(id);
       set({
         javaPath: settings.java_path || "",
         gameDir: settings.game_dir || "",
@@ -427,9 +429,9 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   createProfile: async (name) => {
     try {
-      const profile = await tauri.createProfile(name);
+      const profile = await backend.createProfile(name);
       // Settings are already loaded from the new profile (Rust sets it active)
-      const settings = await tauri.loadSettings();
+      const settings = await backend.loadSettings();
       set({
         javaPath: settings.java_path || "",
         gameDir: settings.game_dir || "",
@@ -452,7 +454,7 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   renameProfile: async (id, name) => {
     try {
-      await tauri.renameProfile(id, name);
+      await backend.renameProfile(id, name);
       set({
         profiles: get().profiles.map((p) => (p.id === id ? { ...p, name } : p)),
       });
@@ -466,10 +468,10 @@ export const useLauncherStore = create<LauncherStore>((set, get) => ({
 
   deleteProfile: async (id) => {
     try {
-      await tauri.deleteProfile(id);
+      await backend.deleteProfile(id);
       await get().refreshProfiles();
       // Reload settings in case the active profile changed
-      const settings = await tauri.loadSettings();
+      const settings = await backend.loadSettings();
       set({
         javaPath: settings.java_path || "",
         gameDir: settings.game_dir || "",

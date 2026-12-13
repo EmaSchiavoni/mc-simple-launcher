@@ -18,7 +18,7 @@ import { GameDirCard } from "@/components/settings/GameDirCard";
 import { VersionCard } from "@/components/settings/VersionCard";
 import { ProfileCard } from "@/components/settings/ProfileCard";
 import { MemoryCard } from "@/components/settings/MemoryCard";
-import { openUrl } from "@/lib/tauri";
+import { openUrl } from "@/lib/backend";
 import iconSrc from "@/assets/img/icon.svg";
 import bannerSrc from "@/assets/img/banners/0-hq.webp";
 import bannerBlur from "@/assets/img/banners/0-lq.webp";

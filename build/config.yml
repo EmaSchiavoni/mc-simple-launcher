@@ -1,0 +1,43 @@
+# Wails project configuration.
+# When `info` changes, run `wails3 task common:update:build-assets` to refresh
+# the generated platform assets.
+version: '3'
+
+info:
+  companyName: "Schiavoni"
+  productName: "MC Simple Launcher"
+  productIdentifier: "dev.schiavoni.mc-simple-launcher"
+  description: "A lightweight, offline-only Minecraft launcher"
+  copyright: "(c) 2026, Schiavoni"
+  comments: "Built with Wails (https://wails.io)"
+  version: "0.1.0"
+
+# Dev mode configuration
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - node_modules
+      - dist
+      - bin
+      - src
+      - build
+    file:
+      - .DS_Store
+      - .gitignore
+      - .gitkeep
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+    git_ignore: true
+  executes:
+    - cmd: wails3 build DEV=true
+      type: blocking
+    - cmd: wails3 task common:dev:frontend
+      type: background
+    - cmd: wails3 task run
+      type: primary
+      exit_policy: shutdown

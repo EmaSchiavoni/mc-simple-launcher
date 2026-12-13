@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=MC Simple Launcher
+Comment=A lightweight, offline-only Minecraft launcher
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/mc-simple-launcher %u
+Terminal=false
+Type=Application
+Icon=mc-simple-launcher
+Categories=Utility;
+StartupWMClass=mc-simple-launcher
+
+ 
