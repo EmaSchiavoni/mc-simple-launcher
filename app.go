@@ -109,6 +109,9 @@ func (l *LauncherService) LoadSettings() (launcher.Settings, error) {
 }
 
 func (l *LauncherService) LaunchGame(config launcher.LaunchConfig) (launcher.LaunchResult, error) {
+	if err := launcher.PrepareNatives(config.GameDir, config.VersionID, config.VersionJSON); err != nil {
+		return launcher.LaunchResult{}, err
+	}
 	args, err := launcher.BuildLaunchCommand(config)
 	if err != nil {
 		return launcher.LaunchResult{}, err

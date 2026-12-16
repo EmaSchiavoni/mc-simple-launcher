@@ -93,10 +93,17 @@ func TestExtractNative(t *testing.T) {
 func TestGetInstalledVersions(t *testing.T) {
 	dir := t.TempDir()
 	versions := filepath.Join(dir, "versions")
-	for _, name := range []string{"1.20.1", "1.20", "1.21"} {
+	for _, name := range []string{"1.20.1", "1.20", "1.21", "OptiFine_1.20.1_HD_U_I6", "1.20.1-forge-47.2.0", "fabric-loader-0.15.11-1.20.1"} {
 		if err := os.MkdirAll(filepath.Join(versions, name), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.WriteFile(filepath.Join(versions, name, name+".json"), []byte(`{"id":"`+name+`"}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Directory without a version JSON must not be listed as installed.
+	if err := os.MkdirAll(filepath.Join(versions, "incomplete"), 0o755); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(versions, "not-a-version.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -106,7 +113,7 @@ func TestGetInstalledVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"1.20", "1.20.1", "1.21"}
+	want := []string{"1.20", "1.20.1", "1.20.1-forge-47.2.0", "1.21", "OptiFine_1.20.1_HD_U_I6", "fabric-loader-0.15.11-1.20.1"}
 	if len(got) != len(want) {
 		t.Fatalf("versions = %v, want %v", got, want)
 	}

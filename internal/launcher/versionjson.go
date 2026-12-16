@@ -275,9 +275,12 @@ func FetchVersionJSON(url string) (VersionJSON, error) {
 	return version, nil
 }
 
-// LoadLocalVersionJSON mirrors version_json::load_local_version_json.
-func LoadLocalVersionJSON(gameDir, versionID string) (VersionJSON, error) {
-	path := filepath.Join(gameDir, "versions", versionID, versionID+".json")
+func versionJSONPath(gameDir, versionID string) string {
+	return filepath.Join(gameDir, "versions", versionID, versionID+".json")
+}
+
+func loadLocalVersionJSONFile(gameDir, versionID string) (VersionJSON, error) {
+	path := versionJSONPath(gameDir, versionID)
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return VersionJSON{}, VersionJSONNotFound(path, err.Error())
@@ -288,6 +291,82 @@ func LoadLocalVersionJSON(gameDir, versionID string) (VersionJSON, error) {
 	}
 	version.normalize()
 	return version, nil
+}
+
+// LoadLocalVersionJSON loads a version installed in the game directory and
+// resolves its inheritance chain. Externally installed modded versions
+// (OptiFine, Forge, Fabric, Quilt...) only carry their own overrides and use
+// inheritsFrom to point at the vanilla version, so the parent JSON has to be
+// merged in before launching or inspecting the version.
+func LoadLocalVersionJSON(gameDir, versionID string) (VersionJSON, error) {
+	return loadLocalVersionResolved(gameDir, versionID, map[string]bool{})
+}
+
+func loadLocalVersionResolved(gameDir, versionID string, visiting map[string]bool) (VersionJSON, error) {
+	if visiting[versionID] {
+		return VersionJSON{}, VersionJSONNotFound(versionJSONPath(gameDir, versionID), "circular version inheritance")
+	}
+	visiting[versionID] = true
+	defer delete(visiting, versionID)
+
+	version, err := loadLocalVersionJSONFile(gameDir, versionID)
+	if err != nil {
+		return VersionJSON{}, err
+	}
+	if version.InheritsFrom == nil || strings.TrimSpace(*version.InheritsFrom) == "" {
+		return version, nil
+	}
+
+	parentID := strings.TrimSpace(*version.InheritsFrom)
+	var parent VersionJSON
+	if strings.HasPrefix(parentID, "http://") || strings.HasPrefix(parentID, "https://") {
+		parent, err = FetchVersionJSON(parentID)
+	} else if _, statErr := os.Stat(versionJSONPath(gameDir, parentID)); statErr == nil {
+		parent, err = loadLocalVersionResolved(gameDir, parentID, visiting)
+	} else {
+		parent, err = fetchVersionJSONByID(parentID)
+	}
+	if err != nil {
+		return VersionJSON{}, err
+	}
+	return ResolveInheritance(version, parent), nil
+}
+
+const versionManifestURL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+
+type versionManifest struct {
+	Versions []struct {
+		ID  string `json:"id"`
+		URL string `json:"url"`
+	} `json:"versions"`
+}
+
+// fetchVersionJSONByID is a fallback for parents whose local JSON is missing:
+// look the version ID up in Mojang's manifest and fetch its JSON.
+func fetchVersionJSONByID(versionID string) (VersionJSON, error) {
+	resp, err := http.Get(versionManifestURL)
+	if err != nil {
+		return VersionJSON{}, NetworkError(err.Error())
+	}
+	defer resp.Body.Close()
+
+	var manifest versionManifest
+	if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
+		return VersionJSON{}, NetworkError(err.Error())
+	}
+	for _, entry := range manifest.Versions {
+		if entry.ID == versionID {
+			return FetchVersionJSON(entry.URL)
+		}
+	}
+	return VersionJSON{}, VersionJSONNotFound(versionID, "parent version not found in Mojang manifest")
+}
+
+func appendArgValues(a, b []ArgValue) []ArgValue {
+	result := make([]ArgValue, 0, len(a)+len(b))
+	result = append(result, a...)
+	result = append(result, b...)
+	return result
 }
 
 // ResolveInheritance mirrors version_json::resolve_inheritance.
@@ -301,14 +380,22 @@ func ResolveInheritance(base, parent VersionJSON) VersionJSON {
 	}
 	if merged.Arguments == nil {
 		merged.Arguments = parent.Arguments
+	} else if parent.Arguments != nil {
+		// Modded versions (Fabric, Forge, OptiFine) add their own game/JVM
+		// arguments on top of the vanilla ones; keep both.
+		merged.Arguments = &Arguments{
+			Game:           appendArgValues(parent.Arguments.Game, merged.Arguments.Game),
+			JVM:            appendArgValues(parent.Arguments.JVM, merged.Arguments.JVM),
+			DefaultUserJVM: appendArgValues(parent.Arguments.DefaultUserJVM, merged.Arguments.DefaultUserJVM),
+		}
 	}
 	if merged.AssetIndex == nil {
 		merged.AssetIndex = parent.AssetIndex
 	}
-	if merged.Downloads == nil {
+	if merged.Downloads == nil || (merged.Downloads.Client == nil && merged.Downloads.Server == nil) {
 		merged.Downloads = parent.Downloads
 	}
-	if merged.Logging == nil {
+	if merged.Logging == nil || merged.Logging.Client == nil {
 		merged.Logging = parent.Logging
 	}
 	for _, parentLib := range parent.Libraries {
@@ -442,6 +529,52 @@ func IsArgAllowed(rules []Rule) bool {
 	return evaluateRules(rules)
 }
 
+// MavenLibraryPath derives the relative path of a library from its Maven
+// coordinates ("group:artifact:version[:classifier][@ext]"). External mod
+// loaders (Forge, Fabric, OptiFine, Quilt) usually list libraries without a
+// "downloads" block, relying on the standard Maven repository layout instead.
+func MavenLibraryPath(name string) (string, bool) {
+	ext := "jar"
+	coordinate := name
+	if at := strings.LastIndex(coordinate, "@"); at >= 0 {
+		ext = coordinate[at+1:]
+		coordinate = coordinate[:at]
+	}
+	if ext == "" {
+		ext = "jar"
+	}
+	parts := strings.Split(coordinate, ":")
+	if len(parts) < 3 {
+		return "", false
+	}
+	group := parts[0]
+	artifact := parts[1]
+	version := parts[2]
+	if group == "" || artifact == "" || version == "" {
+		return "", false
+	}
+	classifier := ""
+	if len(parts) > 3 {
+		classifier = parts[3]
+	}
+	filename := artifact + "-" + version
+	if classifier != "" {
+		filename += "-" + classifier
+	}
+	filename += "." + ext
+	return strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/" + version + "/" + filename, true
+}
+
+// LibraryPath returns the relative path of a library inside the libraries
+// directory, using the artifact path when present or deriving it from the
+// Maven coordinates otherwise.
+func LibraryPath(lib Library) (string, bool) {
+	if lib.Downloads != nil && lib.Downloads.Artifact != nil && lib.Downloads.Artifact.Path != "" {
+		return lib.Downloads.Artifact.Path, true
+	}
+	return MavenLibraryPath(lib.Name)
+}
+
 // GetClasspath mirrors version_json::get_classpath.
 func GetClasspath(libraries []Library) []string {
 	var classpath []string
@@ -452,8 +585,8 @@ func GetClasspath(libraries []Library) []string {
 		if lib.Natives != nil {
 			continue
 		}
-		if lib.Downloads != nil && lib.Downloads.Artifact != nil {
-			classpath = append(classpath, lib.Downloads.Artifact.Path)
+		if path, ok := LibraryPath(lib); ok {
+			classpath = append(classpath, path)
 		}
 	}
 	return classpath
@@ -500,11 +633,16 @@ func GetJVMArguments(version VersionJSON) []string {
 	return args
 }
 
-// GetGameArguments mirrors version_json::get_game_arguments.
+// GetGameArguments mirrors version_json::get_game_arguments. Legacy versions
+// (<= 1.12.2) and old Forge/OptiFine profiles use minecraftArguments instead
+// of the newer arguments object.
 func GetGameArguments(version VersionJSON) []string {
 	var args []string
 	if version.Arguments != nil {
 		args = append(args, argValues(version.Arguments.Game)...)
+	}
+	if len(args) == 0 && version.MinecraftArguments != nil {
+		args = strings.Fields(*version.MinecraftArguments)
 	}
 	return args
 }

@@ -336,7 +336,11 @@ func GetInstalledVersions(gameDir string) ([]string, error) {
 		return nil, IOError(err.Error())
 	}
 	for _, entry := range entries {
-		if entry.IsDir() {
+		if !entry.IsDir() {
+			continue
+		}
+		jsonPath := filepath.Join(versionsDir, entry.Name(), entry.Name()+".json")
+		if info, err := os.Stat(jsonPath); err == nil && !info.IsDir() {
 			versions = append(versions, entry.Name())
 		}
 	}

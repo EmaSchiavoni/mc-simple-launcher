@@ -2,6 +2,8 @@ package launcher
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -37,7 +39,9 @@ func resolveTokens(arg string, config LaunchConfig, classpath string) string {
 		{"${auth_player_name}", config.Username},
 		{"${auth_uuid}", authUUID},
 		{"${auth_access_token}", "0"},
+		{"${auth_session}", "token:0:" + authUUID},
 		{"${user_type}", "mojang"},
+		{"${user_properties}", "{}"},
 		{"${version_name}", config.VersionID},
 		{"${game_directory}", gameDir},
 		{"${assets_root}", assetsRoot},
@@ -137,16 +141,54 @@ func filterUnusedArgs(args []string) []string {
 	return result
 }
 
+// resolveClientJarID finds the version directory that actually contains the
+// Minecraft client JAR. External modded profiles (OptiFine, Forge, Fabric)
+// usually do not ship a JAR of their own and rely on the parent vanilla JAR.
+func resolveClientJarID(gameDir, versionID string, version VersionJSON) string {
+	id := versionID
+	current := &version
+	visited := map[string]bool{}
+	lastID := versionID
+	for {
+		if visited[id] {
+			break
+		}
+		visited[id] = true
+		lastID = id
+		jarPath := filepath.Join(gameDir, "versions", id, id+".jar")
+		if info, err := os.Stat(jarPath); err == nil && !info.IsDir() {
+			return id
+		}
+		if current == nil || current.InheritsFrom == nil {
+			break
+		}
+		parentID := strings.TrimSpace(*current.InheritsFrom)
+		if parentID == "" || strings.HasPrefix(parentID, "http://") || strings.HasPrefix(parentID, "https://") {
+			break
+		}
+		id = parentID
+		parent, err := loadLocalVersionJSONFile(gameDir, parentID)
+		if err != nil {
+			current = nil
+			continue
+		}
+		current = &parent
+	}
+	return lastID
+}
+
 func buildClasspath(version VersionJSON, gameDir, versionID string) (string, error) {
+	jarID := resolveClientJarID(gameDir, versionID, version)
 	paths := []string{
-		fmt.Sprintf("%s/versions/%s/%s.jar", gameDir, versionID, versionID),
+		fmt.Sprintf("%s/versions/%s/%s.jar", gameDir, jarID, jarID),
 	}
 
 	for _, library := range version.Libraries {
-		if IsLibraryAllowed(library) {
-			if library.Downloads != nil && library.Downloads.Artifact != nil {
-				paths = append(paths, fmt.Sprintf("%s/libraries/%s", gameDir, library.Downloads.Artifact.Path))
-			}
+		if !IsLibraryAllowed(library) || library.Natives != nil {
+			continue
+		}
+		if path, ok := LibraryPath(library); ok {
+			paths = append(paths, fmt.Sprintf("%s/libraries/%s", gameDir, path))
 		}
 	}
 
@@ -162,8 +204,63 @@ func buildJVMArgs(version VersionJSON, minMemory, maxMemory uint64) []string {
 		fmt.Sprintf("-Xmx%dM", maxMemory),
 		fmt.Sprintf("-Xms%dM", minMemory),
 	}
-	args = append(args, GetJVMArguments(version)...)
+	versionArgs := GetJVMArguments(version)
+	hasNativesPath := false
+	for _, arg := range versionArgs {
+		if strings.Contains(arg, "${natives_directory}") || strings.HasPrefix(arg, "-Djava.library.path") {
+			hasNativesPath = true
+			break
+		}
+	}
+	if !hasNativesPath {
+		// Legacy profiles (<= 1.12.2, old Forge/OptiFine) do not declare
+		// -Djava.library.path themselves.
+		args = append(args, "-Djava.library.path=${natives_directory}")
+	}
+	args = append(args, versionArgs...)
 	return args
+}
+
+// PrepareNatives extracts the native libraries of the resolved version into
+// the version natives directory. Versions installed by the official launcher
+// or by third-party installers do not have this directory prepared, so it has
+// to be created before launching them.
+func PrepareNatives(gameDir, versionID string, version VersionJSON) error {
+	nativesDir := filepath.Join(gameDir, "versions", versionID, versionID+"-natives")
+	if err := os.MkdirAll(nativesDir, 0o755); err != nil {
+		return IOError(err.Error())
+	}
+
+	arch := "32"
+	if runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64" {
+		arch = "64"
+	}
+	currentOS := CurrentOS()
+
+	for _, lib := range version.Libraries {
+		if !IsLibraryAllowed(lib) || lib.Natives == nil || lib.Downloads == nil || lib.Downloads.Classifiers == nil {
+			continue
+		}
+		classifier, ok := lib.Natives[currentOS]
+		if !ok {
+			continue
+		}
+		classifier = strings.ReplaceAll(classifier, "${arch}", arch)
+		artifact, ok := lib.Downloads.Classifiers[classifier]
+		if !ok || artifact.Path == "" {
+			continue
+		}
+		zipPath := filepath.Join(gameDir, "libraries", filepath.FromSlash(artifact.Path))
+		if _, err := os.Stat(zipPath); err != nil {
+			// Missing native archive: the external installer may not have
+			// downloaded it. Nothing to extract in that case.
+			continue
+		}
+		if err := extractNative(zipPath, nativesDir, lib.Extract); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func buildGameArgs(version VersionJSON) []string {
